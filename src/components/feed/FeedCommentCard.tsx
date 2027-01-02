@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
@@ -9,20 +9,18 @@ import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import CardActions from "@mui/material/CardActions";
 import Chip from "@mui/material/Chip";
+import Divider from "@mui/material/Divider";
 import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
-import { alpha } from "@mui/material/styles";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
 import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
 import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import ThumbDownOutlinedIcon from "@mui/icons-material/ThumbDownOutlined";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
-import AutoAwesomeIcon from "@mui/icons-material/AutoAwesome";
-import UpdateIcon from "@mui/icons-material/Update";
+import ChatBubbleOutlinedIcon from "@mui/icons-material/ChatBubbleOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import ExpandLessIcon from "@mui/icons-material/ExpandLess";
 
@@ -43,19 +41,19 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSnackbar } from "@/contexts/SnackbarContext";
 import UserAvatar from "@/components/user/UserAvatar";
 import SmartMarkdown from "@/components/mdx/SmartMarkdown";
+import ReplyDialog from "@/components/course/ReplySection";
 
 interface FeedCommentCardProps {
   item: FeedCommentItem;
 }
 
-const FRESHNESS_BADGE: Record<
-  FeedFreshnessTag,
-  { label: string; color: "success" | "info" | "warning" | "default"; variant: "filled" | "outlined" }
-> = {
-  recent_semester: { label: "近期实测", color: "success", variant: "outlined" },
-  author_updated: { label: "作者追评更新", color: "info", variant: "outlined" },
-  classic_gem: { label: "历年神评 · 近期在开", color: "warning", variant: "outlined" },
-  historical: { label: "历史参考", color: "default", variant: "outlined" },
+const COLLAPSE_HEIGHT_PX = 180;
+
+const FRESHNESS_LABEL: Record<FeedFreshnessTag, string> = {
+  recent_semester: "近期实测",
+  author_updated: "追评更新",
+  classic_gem: "历年神评 · 近期在开",
+  historical: "历史参考",
 };
 
 export default function FeedCommentCard({ item }: FeedCommentCardProps) {
@@ -65,13 +63,32 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
   const [likeStatus, setLikeStatus] = useState(item.like_status);
   const [likeCount, setLikeCount] = useState(item.like);
   const [dislikeCount, setDislikeCount] = useState(item.dislike);
+  const [voting, setVoting] = useState(false);
+
   const [expanded, setExpanded] = useState(false);
+  const [isOverflowing, setIsOverflowing] = useState(false);
+  const [replyOpen, setReplyOpen] = useState(false);
+
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  // Measure actual rendered height instead of guessing by character count
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+    const measure = () => {
+      setIsOverflowing(el.scrollHeight > COLLAPSE_HEIGHT_PX + 12);
+    };
+    measure();
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(measure);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+  }, [item.content]);
 
   const instColor = getInstituteColor(item.course.institute);
   const displayName = getUserDisplayName(item.user, item.is_anonymous);
   const avg = averageScore(item.score);
-  const freshness = FRESHNESS_BADGE[item.freshness_tag];
-  const isLongContent = (item.content?.length ?? 0) > 220;
 
   const handleVote = useCallback(
     async (targetStatus: 1 | 2) => {
@@ -79,52 +96,56 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
         showSnackbar("请先登录后再互动", "warning");
         return;
       }
+      if (voting) return;
 
-      const nextStatus = likeStatus === targetStatus ? 0 : targetStatus;
+      const prevStatus = likeStatus;
+      const prevLike = likeCount;
+      const prevDislike = dislikeCount;
+      const nextStatus = prevStatus === targetStatus ? 0 : targetStatus;
+
+      let likeDelta = 0;
+      let dislikeDelta = 0;
+      if (prevStatus === 1) likeDelta -= 1;
+      if (prevStatus === 2) dislikeDelta -= 1;
+      if (nextStatus === 1) likeDelta += 1;
+      if (nextStatus === 2) dislikeDelta += 1;
+
+      // Optimistic update with rollback on error
+      setVoting(true);
+      setLikeStatus(nextStatus);
+      setLikeCount(Math.max(0, prevLike + likeDelta));
+      setDislikeCount(Math.max(0, prevDislike + dislikeDelta));
+
       try {
         await api.post("/v1/comment/like", {
           id: item.id,
           status: nextStatus,
         });
-
-        let likeDelta = 0;
-        let dislikeDelta = 0;
-        if (likeStatus === 1) likeDelta -= 1;
-        if (likeStatus === 2) dislikeDelta -= 1;
-        if (nextStatus === 1) likeDelta += 1;
-        if (nextStatus === 2) dislikeDelta += 1;
-
-        setLikeStatus(nextStatus);
-        setLikeCount((c) => Math.max(0, c + likeDelta));
-        setDislikeCount((c) => Math.max(0, c + dislikeDelta));
       } catch (err: unknown) {
+        setLikeStatus(prevStatus);
+        setLikeCount(prevLike);
+        setDislikeCount(prevDislike);
         const msg =
           (err as { response?: { data?: { msg?: string } } })?.response?.data
             ?.msg ?? "操作失败";
         showSnackbar(msg, "error");
+      } finally {
+        setVoting(false);
       }
     },
-    [isLogin, item.id, likeStatus, showSnackbar],
+    [isLogin, voting, likeStatus, likeCount, dislikeCount, item.id, showSnackbar],
   );
 
   return (
-    <Card
-      variant="outlined"
-      sx={{
-        mb: 2,
-        transition: "border-color 0.2s ease",
-        "&:hover": { borderColor: "primary.main" },
-      }}
-    >
-      <CardContent sx={{ pb: 1.25 }}>
-        {/* Top row: Course identity + Freshness badge + timestamp */}
+    <Card sx={{ mb: 2 }}>
+      <CardContent sx={{ pb: 1.5 }}>
+        {/* Header: matches CourseBench MD2 CommentCard / UserCommentCard rhythm */}
         <Box
           sx={{
             display: "flex",
             alignItems: "flex-start",
             justifyContent: "space-between",
             gap: 1.5,
-            flexWrap: "wrap",
             mb: 1.25,
           }}
         >
@@ -144,8 +165,8 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
                   <Typography
                     variant="subtitle1"
                     sx={{
-                      fontWeight: 800,
-                      lineHeight: 1.25,
+                      fontWeight: 600,
+                      lineHeight: 1.3,
                       "&:hover": { color: "primary.main" },
                     }}
                   >
@@ -159,34 +180,16 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
                     bgcolor: instColor,
                     color: "#fff",
                     fontSize: "0.68rem",
-                    height: 19,
+                    height: 18,
                     borderRadius: 0.75,
-                    "& .MuiChip-label": { px: 0.7 },
-                  }}
-                />
-                <Chip
-                  size="small"
-                  label={freshness.label}
-                  color={freshness.color}
-                  variant={freshness.variant}
-                  icon={
-                    item.freshness_tag === "classic_gem" ? (
-                      <AutoAwesomeIcon sx={{ fontSize: 13 }} />
-                    ) : item.freshness_tag === "author_updated" ? (
-                      <UpdateIcon sx={{ fontSize: 13 }} />
-                    ) : undefined
-                  }
-                  sx={{
-                    height: 20,
-                    fontSize: "0.68rem",
-                    "& .MuiChip-label": { px: 0.7 },
+                    "& .MuiChip-label": { px: 0.65 },
                   }}
                 />
               </Box>
 
               <Stack
                 direction="row"
-                spacing={1.25}
+                spacing={1}
                 sx={{
                   mt: 0.25,
                   alignItems: "center",
@@ -198,7 +201,7 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
                   {displayName}
                 </Typography>
                 {item.semester > 0 && (
-                  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.35 }}>
+                  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.3 }}>
                     <AccessTimeIcon sx={{ fontSize: 13, color: "text.secondary" }} />
                     <Typography variant="caption" color="text.secondary">
                       {semesterToReadable(item.semester)}
@@ -206,7 +209,7 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
                   </Box>
                 )}
                 {item.group?.teachers?.length > 0 && (
-                  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.35 }}>
+                  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.3 }}>
                     <SchoolOutlinedIcon sx={{ fontSize: 13, color: "text.secondary" }} />
                     <Typography variant="caption" color="text.secondary">
                       {item.group.teachers.map((t) => t.name).join("、")}
@@ -218,45 +221,28 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
           </Box>
 
           <Box sx={{ textAlign: "right", flexShrink: 0 }}>
+            <Typography
+              variant="caption"
+              color={
+                item.freshness_tag === "recent_semester"
+                  ? "success.main"
+                  : item.freshness_tag === "author_updated"
+                    ? "primary.main"
+                    : item.freshness_tag === "classic_gem"
+                      ? "warning.dark"
+                      : "text.secondary"
+              }
+              sx={{ display: "block", fontWeight: 600 }}
+            >
+              {FRESHNESS_LABEL[item.freshness_tag]}
+            </Typography>
             <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
               {item.is_author_updated
                 ? `更新于 ${timeAgo(item.update_time)}`
                 : timeAgo(item.post_time)}
             </Typography>
-            {avg > 0 && (
-              <Typography
-                variant="caption"
-                sx={{ fontWeight: 700, color: "text.primary" }}
-              >
-                综合 {avg.toFixed(1)} / 5
-              </Typography>
-            )}
           </Box>
         </Box>
-
-        {/* Compact 4-dimension score pills */}
-        {item.score && item.score.length >= 4 && (
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 1.25 }}>
-            {judgeItems.map((label, idx) => {
-              const info = getJudgeInfo(idx, item.score[idx]);
-              return (
-                <Chip
-                  key={label}
-                  size="small"
-                  label={`${label} ${info.label}`}
-                  sx={{
-                    height: 21,
-                    fontSize: "0.7rem",
-                    bgcolor: alpha(info.color, 0.14),
-                    color: info.color,
-                    fontWeight: 600,
-                    "& .MuiChip-label": { px: 0.8 },
-                  }}
-                />
-              );
-            })}
-          </Box>
-        )}
 
         {/* Title */}
         <Typography
@@ -265,7 +251,6 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
           variant="h6"
           sx={{
             display: "block",
-            fontWeight: 700,
             fontSize: "1.05rem",
             mb: 0.75,
             color: "text.primary",
@@ -276,19 +261,69 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
           {item.title || "无标题"}
         </Typography>
 
-        {/* Markdown content with in-place expand/collapse */}
+        {/* CourseBench signature 4-dimension score strip (matching CommentCard.tsx) */}
+        {item.score && item.score.length >= 4 && (
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              flexWrap: "wrap",
+              columnGap: 1.5,
+              rowGap: 0.5,
+              mb: 1.25,
+            }}
+          >
+            {judgeItems.map((label, idx) => {
+              const info = getJudgeInfo(idx, item.score[idx]);
+              return (
+                <Box
+                  key={label}
+                  sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}
+                >
+                  <Typography variant="caption" color="text.secondary">
+                    {label}
+                  </Typography>
+                  <Chip
+                    label={info.label}
+                    size="small"
+                    sx={{
+                      bgcolor: info.color,
+                      color: "#fff",
+                      fontSize: "0.68rem",
+                      height: 17,
+                      borderRadius: 0.75,
+                      "& .MuiChip-label": { px: 0.6 },
+                    }}
+                  />
+                </Box>
+              );
+            })}
+            {avg > 0 && (
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ ml: "auto", fontWeight: 600 }}
+              >
+                综合 {avg.toFixed(1)} / 5
+              </Typography>
+            )}
+          </Box>
+        )}
+
+        {/* Markdown content with real measured height collapse */}
         {item.content && (
-          <Box sx={{ position: "relative" }}>
+          <Box>
             <Box
+              ref={contentRef}
               sx={
-                !expanded && isLongContent
+                !expanded && isOverflowing
                   ? {
-                      maxHeight: 165,
+                      maxHeight: COLLAPSE_HEIGHT_PX,
                       overflow: "hidden",
                       maskImage:
-                        "linear-gradient(to bottom, black 62%, transparent 100%)",
+                        "linear-gradient(to bottom, black 68%, transparent 100%)",
                       WebkitMaskImage:
-                        "linear-gradient(to bottom, black 62%, transparent 100%)",
+                        "linear-gradient(to bottom, black 68%, transparent 100%)",
                     }
                   : undefined
               }
@@ -296,33 +331,32 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
               <SmartMarkdown content={item.content} noExpand />
             </Box>
 
-            {isLongContent && (
+            {isOverflowing && (
               <Button
                 size="small"
                 onClick={() => setExpanded((prev) => !prev)}
                 endIcon={expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                 sx={{ mt: 0.5, px: 0.5, minHeight: 0 }}
               >
-                {expanded ? "收起正文" : "展开全文"}
+                {expanded ? "收起" : "展开全文"}
               </Button>
             )}
           </Box>
         )}
 
-        {/* Reply preview snippet (brings community discussions to the surface!) */}
+        {/* Inline reply preview: clicking opens ReplyDialog in-place without leaving /feed */}
         {item.top_reply && (
-          <Box
-            component={Link}
-            href={`/course/${item.course.id}#comment-${item.id}`}
+          <ButtonBase
+            onClick={() => setReplyOpen(true)}
             sx={{
               display: "block",
+              width: "100%",
+              textAlign: "left",
               mt: 1.5,
               px: 1.5,
               py: 1,
               borderRadius: 1,
               bgcolor: "action.hover",
-              textDecoration: "none",
-              color: "inherit",
               borderLeft: 3,
               borderColor: "primary.main",
               "&:hover": { bgcolor: "action.selected" },
@@ -336,11 +370,8 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
                 gap: 1,
               }}
             >
-              <Typography
-                variant="caption"
-                sx={{ fontWeight: 700, color: "text.primary" }}
-              >
-                {item.top_reply.author_name} 参与讨论
+              <Typography variant="caption" sx={{ fontWeight: 600 }}>
+                {item.top_reply.author_name} 回复
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 {timeAgo(item.top_reply.post_time)}
@@ -359,47 +390,52 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
             >
               {item.top_reply.content}
             </Typography>
-          </Box>
+          </ButtonBase>
         )}
       </CardContent>
 
-      {/* Interactive footer: inline vote + reply count + jump to course */}
+      <Divider />
+
+      {/* MD2 CardActions: optimistic vote + inline reply dialog + jump to course */}
       <CardActions
         sx={{
-          px: 2,
-          pt: 0,
-          pb: 1.25,
+          px: 1.5,
+          py: 0.75,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          flexWrap: "wrap",
           gap: 1,
         }}
       >
         <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
-          <Tooltip title="觉得有用">
+          <Tooltip title="有用">
             <Button
               size="small"
-              variant={likeStatus === 1 ? "contained" : "text"}
               color={likeStatus === 1 ? "primary" : "inherit"}
-              disableElevation
+              disabled={voting}
               startIcon={
                 likeStatus === 1 ? (
-                  <ThumbUpIcon sx={{ fontSize: 15 }} />
+                  <ThumbUpIcon sx={{ fontSize: 16 }} />
                 ) : (
-                  <ThumbUpOutlinedIcon sx={{ fontSize: 15 }} />
+                  <ThumbUpOutlinedIcon sx={{ fontSize: 16 }} />
                 )
               }
               onClick={() => handleVote(1)}
-              sx={{ minWidth: 0, px: 1.25, color: likeStatus === 1 ? undefined : "text.secondary" }}
+              sx={{
+                minWidth: 0,
+                px: 1,
+                color: likeStatus === 1 ? "primary.main" : "text.secondary",
+                fontWeight: likeStatus === 1 ? 600 : 500,
+              }}
             >
-              有用 {likeCount > 0 ? likeCount : ""}
+              {likeCount > 0 ? likeCount : "有用"}
             </Button>
           </Tooltip>
 
           <Tooltip title="不太认同">
             <IconButton
               size="small"
+              disabled={voting}
               color={likeStatus === 2 ? "error" : "default"}
               onClick={() => handleVote(2)}
               aria-label="不太认同"
@@ -412,20 +448,19 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
             </IconButton>
           </Tooltip>
           {dislikeCount > 0 && (
-            <Typography variant="caption" color="text.secondary" sx={{ mr: 1 }}>
+            <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
               {dislikeCount}
             </Typography>
           )}
 
           <Button
-            component={Link}
-            href={`/course/${item.course.id}#comment-${item.id}`}
             size="small"
             color="inherit"
-            startIcon={<ChatBubbleOutlineIcon sx={{ fontSize: 15 }} />}
-            sx={{ color: "text.secondary", minWidth: 0, px: 1.25 }}
+            startIcon={<ChatBubbleOutlinedIcon sx={{ fontSize: 15 }} />}
+            onClick={() => setReplyOpen(true)}
+            sx={{ color: "text.secondary", minWidth: 0, px: 1 }}
           >
-            {item.reply_count > 0 ? `${item.reply_count} 条讨论` : "参与讨论"}
+            {item.reply_count > 0 ? `${item.reply_count} 条讨论` : "讨论"}
           </Button>
         </Stack>
 
@@ -434,9 +469,16 @@ export default function FeedCommentCard({ item }: FeedCommentCardProps) {
           href={`/course/${item.course.id}#comment-${item.id}`}
           size="small"
         >
-          进入课程页
+          查看课程
         </Button>
       </CardActions>
+
+      {/* In-place ReplyDialog so users never lose scroll position in /feed */}
+      <ReplyDialog
+        open={replyOpen}
+        onClose={() => setReplyOpen(false)}
+        commentId={item.id}
+      />
     </Card>
   );
 }

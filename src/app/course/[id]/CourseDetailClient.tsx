@@ -112,12 +112,15 @@ export default function CourseDetailClient({
   });
 
   // Auto-open comment dialog once when arriving via `?write=1` (e.g. from /feed CTA)
+  // and remove `?write=1` from URL so page reloads do not repeatedly re-open it.
   const writeAutoOpenedRef = useRef(false);
   useEffect(() => {
     if (!isInitialized || writeAutoOpenedRef.current) return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("write") === "1") {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("write") === "1") {
       writeAutoOpenedRef.current = true;
+      url.searchParams.delete("write");
+      window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
       commentDialog.handleOpen();
     }
   }, [isInitialized, commentDialog]);
