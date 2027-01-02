@@ -8,6 +8,7 @@ import Avatar from "@mui/material/Avatar";
 import Grid from "@mui/material/Grid";
 import Link from "next/link";
 import MuiLink from "@mui/material/Link";
+import PageTransition from "@/components/layout/PageTransition";
 
 import SchoolIcon from "@mui/icons-material/School";
 import ForumIcon from "@mui/icons-material/Forum";
@@ -65,7 +66,8 @@ const features = [
 
 export default function AboutPage() {
   return (
-    <Container maxWidth="md" sx={{ py: 6 }}>
+    <PageTransition>
+      <Container maxWidth="md" sx={{ py: 6 }}>
       {/* Hero */}
       <Box sx={{ textAlign: "center", mb: 6 }}>
         <Typography
@@ -298,6 +300,7 @@ export default function AboutPage() {
           </Link>
         </Box>
       </Box>
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }

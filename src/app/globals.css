@@ -53,6 +53,181 @@ body {
     0 0 5px #1976d2;
 }
 
+/* ── Material Design 2 Motion & View Transitions ── */
+:root {
+  --md2-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --md2-ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
+  --md2-ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/* Keep interactive elements responsive while view transitions run */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Anchor sticky top app bar during route transitions */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* MD2 Container Transform: expanding / collapsing course card */
+::view-transition-group(.md-container) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--md2-ease-standard);
+  z-index: 10;
+}
+::view-transition-image-pair(.md-container) {
+  overflow: hidden;
+  border-radius: 8px;
+}
+::view-transition-old(.md-container) {
+  animation: 140ms var(--md2-ease-accelerate) both md-fade-out;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+::view-transition-new(.md-container) {
+  animation: 220ms var(--md2-ease-decelerate) 80ms both md-fade-in;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+/* Shared hero text (course title & overall score) morphing above the card */
+::view-transition-group(.md-shared-text) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--md2-ease-standard);
+  z-index: 25;
+}
+::view-transition-old(.md-shared-text),
+::view-transition-new(.md-shared-text) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--md2-ease-standard);
+  height: 100%;
+  width: 100%;
+}
+
+/* Shared code badge morphing above the card */
+::view-transition-group(.md-shared-chip) {
+  animation-duration: 360ms;
+  animation-timing-function: var(--md2-ease-standard);
+  z-index: 20;
+}
+
+/* MD2 Fade-through / Shared Axis Z for page transitions */
+::view-transition-old(.md-page-forward) {
+  animation: 150ms var(--md2-ease-accelerate) both md-fade-out;
+}
+::view-transition-new(.md-page-forward) {
+  animation:
+    240ms var(--md2-ease-decelerate) 80ms both md-fade-in,
+    340ms var(--md2-ease-decelerate) 40ms both md-rise-in;
+}
+
+::view-transition-old(.md-page-back) {
+  animation:
+    150ms var(--md2-ease-accelerate) both md-fade-out,
+    180ms var(--md2-ease-accelerate) both md-drop-out;
+}
+::view-transition-new(.md-page-back) {
+  animation: 220ms var(--md2-ease-decelerate) 70ms both md-fade-in;
+}
+
+::view-transition-old(.md-fade-through) {
+  animation: 120ms var(--md2-ease-accelerate) both md-fade-out;
+}
+::view-transition-new(.md-fade-through) {
+  animation:
+    210ms var(--md2-ease-decelerate) 90ms both md-fade-through-in;
+}
+
+@keyframes md-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes md-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes md-rise-in {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes md-drop-out {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(10px);
+  }
+}
+
+@keyframes md-fade-through-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Subtle in-page MD2 entrance animations */
+@keyframes md-section-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.md-section-enter {
+  animation: md-section-enter 280ms var(--md2-ease-decelerate) both;
+}
+
+.md-tab-panel-enter {
+  animation: md-section-enter 200ms var(--md2-ease-decelerate) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+  .md-section-enter,
+  .md-tab-panel-enter {
+    animation: none !important;
+  }
+}
+
 /* ── Markdown / Prose overrides ── */
 .prose pre {
   @apply rounded-lg;

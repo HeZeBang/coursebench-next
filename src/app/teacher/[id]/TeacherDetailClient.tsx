@@ -16,6 +16,7 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { TeacherProfile, TeacherCourseCard } from "@/components/teacher";
 import EmptyState from "@/components/layout/EmptyState";
+import PageTransition from "@/components/layout/PageTransition";
 import { getInstituteDisplayColor } from "@/constants";
 import type { ApiResponse, Teacher } from "@/types";
 
@@ -67,15 +68,16 @@ export default function TeacherDetailClient({
   );
 
   return (
-    <>
-      <Box
-        sx={{
-          height: 120,
-          bgcolor: instColor,
-          backgroundImage:
-            "linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.16) 100%)",
-        }}
-      />
+    <PageTransition>
+      <Box>
+        <Box
+          sx={{
+            height: 120,
+            bgcolor: instColor,
+            backgroundImage:
+              "linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.16) 100%)",
+          }}
+        />
 
       <Container maxWidth="lg" sx={{ mt: -6, pb: 4 }}>
         <Grid container spacing={3}>
@@ -142,6 +144,7 @@ export default function TeacherDetailClient({
           </Grid>
         </Grid>
       </Container>
-    </>
+      </Box>
+    </PageTransition>
   );
 }

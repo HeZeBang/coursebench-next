@@ -16,6 +16,7 @@ import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { UserProfileCard, UserCommentCard } from "@/components/user";
 import EmptyState from "@/components/layout/EmptyState";
+import PageTransition from "@/components/layout/PageTransition";
 import { useAuth } from "@/contexts/AuthContext";
 import { sortCmp } from "@/utils";
 import type { ApiResponse, Comment, SortOrder, CommentSortKey, UserProfile } from "@/types";
@@ -73,7 +74,8 @@ export default function UserDetailClient({
   if (!user) return null;
 
   return (
-    <Container maxWidth="lg" sx={{ py: 4 }}>
+    <PageTransition>
+      <Container maxWidth="lg" sx={{ py: 4 }}>
       <Grid container spacing={3}>
         <Grid size={{ xs: 12, md: 3 }}>
           <UserProfileCard user={user} />
@@ -165,6 +167,7 @@ export default function UserDetailClient({
           )}
         </Grid>
       </Grid>
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }

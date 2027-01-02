@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
+import Link from "next/link";
+import Button from "@mui/material/Button";
 import Container from "@mui/material/Container";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
@@ -22,6 +24,7 @@ import {
   useCommentDialog,
 } from "@/components/course";
 import { EmptyState } from "@/components/layout";
+import PageTransition from "@/components/layout/PageTransition";
 import { sortCmp } from "@/utils";
 import type { ApiResponse, Comment, CommentSortKey, SortOrder, CourseDetail } from "@/types";
 import {
@@ -36,6 +39,7 @@ import {
   ToggleButtonGroup,
   Tooltip,
 } from "@mui/material";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 import EditIcon from "@mui/icons-material/Edit";
@@ -149,8 +153,22 @@ export default function CourseDetailClient({
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
-      <CommentDialog
+    <PageTransition>
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Box sx={{ mb: 1.5 }}>
+          <Button
+            component={Link}
+            href="/"
+            transitionTypes={["nav-back"]}
+            size="small"
+            startIcon={<ArrowBackIcon fontSize="small" />}
+            sx={{ color: "text.secondary" }}
+          >
+            返回课程列表
+          </Button>
+        </Box>
+
+        <CommentDialog
         courseId={course.id}
         groups={course.groups}
         {...commentDialog}
@@ -196,7 +214,11 @@ export default function CourseDetailClient({
           <CourseDetailCard course={course} comments={displayedComments} />
         </Grid>
 
-        <Grid size={12}>
+        <Grid
+          size={12}
+          className="md-section-enter"
+          style={{ animationDelay: "50ms" }}
+        >
           <CourseEnrichmentSection
             course={course}
             onSelectGroup={(groupId) => setSelectedGroupIds([groupId])}
@@ -204,7 +226,11 @@ export default function CourseDetailClient({
         </Grid>
 
         {/* Sidebar: filters */}
-        <Grid size={{ xs: 12, md: 4 }}>
+        <Grid
+          size={{ xs: 12, md: 4 }}
+          className="md-section-enter"
+          style={{ animationDelay: "90ms" }}
+        >
           <Card sx={{ position: { md: "sticky" }, top: { md: 84 } }}>
             <CardContent>
               <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 2 }}>
@@ -298,7 +324,11 @@ export default function CourseDetailClient({
         </Grid>
 
         {/* Main: comments */}
-        <Grid size={{ xs: 12, md: 8 }}>
+        <Grid
+          size={{ xs: 12, md: 8 }}
+          className="md-section-enter"
+          style={{ animationDelay: "120ms" }}
+        >
           <WriteCommentButton
             courseId={course.id}
             groups={course.groups}
@@ -318,6 +348,7 @@ export default function CourseDetailClient({
           )}
         </Grid>
       </Grid>
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }

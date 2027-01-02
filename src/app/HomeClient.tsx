@@ -16,6 +16,7 @@ import {
 } from "@/contexts/CourseFilterContext";
 import { CourseCard, InstituteFilter, SortBar } from "@/components/course";
 import { EmptyState } from "@/components/layout";
+import PageTransition from "@/components/layout/PageTransition";
 import { averageScore } from "@/utils/parseScore";
 import type { ApiResponse, Course, SortKey, SortOrder } from "@/types";
 import { ENOUGH_DATA_THRESHOLD } from "@/constants/scores";
@@ -201,7 +202,8 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
   );
 
   return (
-    <Container maxWidth="lg" sx={{ py: 3 }}>
+    <PageTransition>
+      <Container maxWidth="lg" sx={{ py: 3 }}>
       <Grid container spacing={3}>
         {/* Sidebar */}
         <Grid size={{ xs: 12, md: 3 }}>
@@ -283,7 +285,12 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
             />
           ) : (
             <>
-              <Grid container spacing={2}>
+              <Grid
+                key={page}
+                container
+                spacing={2}
+                className="md-tab-panel-enter"
+              >
                 {pagedCourses.map((course) => (
                   <Grid key={course.id} size={{ xs: 12, sm: 6 }}>
                     <CourseCard course={course} />
@@ -308,6 +315,7 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
           )}
         </Grid>
       </Grid>
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }

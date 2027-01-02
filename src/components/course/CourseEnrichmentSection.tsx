@@ -57,10 +57,12 @@ export default function CourseEnrichmentSection({
         </Tabs>
       </Box>
       <CardContent>
-        {activeTab === 0 && profile && <CourseSyllabusPanel profile={profile} />}
-        {activeTab === 1 && hasSections && (
-          <CourseSectionsPanel sections={sections} onSelectGroup={onSelectGroup} />
-        )}
+        <Box key={activeTab} className="md-tab-panel-enter">
+          {activeTab === 0 && profile && <CourseSyllabusPanel profile={profile} />}
+          {activeTab === 1 && hasSections && (
+            <CourseSectionsPanel sections={sections} onSelectGroup={onSelectGroup} />
+          )}
+        </Box>
       </CardContent>
     </Card>
   );

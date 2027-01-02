@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, ViewTransition } from "react";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
@@ -113,55 +113,79 @@ export default function CourseDetailCard({
   );
 
   return (
-    <Card sx={{ width: "100%", overflow: "hidden" }}>
-      {/* Institute accent strip */}
-      <Box sx={{ height: 4, bgcolor: instColor }} />
+    <ViewTransition
+      name={`course-card-${course.id}`}
+      share="md-container"
+      default="none"
+    >
+      <Card sx={{ width: "100%", overflow: "hidden" }}>
+        {/* Institute accent strip */}
+        <Box sx={{ height: 4, bgcolor: instColor }} />
 
-      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
-        <Grid container spacing={3}>
-          {/* ─── Left column: course info ─── */}
-          <Grid size={{ xs: 12, md: "grow" }}>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                height: "100%",
-              }}
-            >
-              {/* Name + meta */}
-              <Box>
-                <Typography variant="h4" sx={{ fontWeight: 500 }}>
-                  {course.name}
-                </Typography>
-                {course.name_en && (
-                  <Typography
-                    variant="subtitle1"
-                    color="text.secondary"
-                    sx={{ mt: 0.25, fontWeight: 400 }}
+        <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+          <Grid container spacing={3}>
+            {/* ─── Left column: course info ─── */}
+            <Grid size={{ xs: 12, md: "grow" }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  height: "100%",
+                }}
+              >
+                {/* Name + meta */}
+                <Box>
+                  <ViewTransition
+                    name={`course-title-${course.id}`}
+                    share="md-shared-text"
+                    default="none"
                   >
-                    {course.name_en}
-                  </Typography>
-                )}
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    gap: 0.75,
-                    mt: 1.25,
-                  }}
-                >
-                  <Chip
-                    label={course.code}
-                    size="small"
+                    <Typography
+                      variant="h4"
+                      sx={{
+                        fontWeight: 500,
+                        width: "fit-content",
+                        maxWidth: "100%",
+                      }}
+                    >
+                      {course.name}
+                    </Typography>
+                  </ViewTransition>
+                  {course.name_en && (
+                    <Typography
+                      variant="subtitle1"
+                      color="text.secondary"
+                      sx={{ mt: 0.25, fontWeight: 400 }}
+                    >
+                      {course.name_en}
+                    </Typography>
+                  )}
+                  <Box
                     sx={{
-                      bgcolor: instColor,
-                      color: getContrastTextColor(instColor),
-                      fontFamily: "var(--font-roboto-mono), monospace",
-                      fontSize: "0.75rem",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: 0.75,
+                      mt: 1.25,
                     }}
-                  />
+                  >
+                    <ViewTransition
+                      name={`course-code-${course.id}`}
+                      share="md-shared-chip"
+                      default="none"
+                    >
+                      <Chip
+                        label={course.code}
+                        size="small"
+                        sx={{
+                          bgcolor: instColor,
+                          color: getContrastTextColor(instColor),
+                          fontFamily: "var(--font-roboto-mono), monospace",
+                          fontSize: "0.75rem",
+                        }}
+                      />
+                    </ViewTransition>
                   <Chip
                     label={`${course.credit} 学分`}
                     size="small"
@@ -218,6 +242,7 @@ export default function CourseDetailCard({
                         key={t.id}
                         component={NextLink}
                         href={`/teacher/${t.id}`}
+                        transitionTypes={["nav-forward"]}
                         clickable
                         size="small"
                         variant="outlined"
@@ -255,17 +280,24 @@ export default function CourseDetailCard({
               >
                 {/* Overall score */}
                 <Box sx={{ display: "flex", alignItems: "baseline" }}>
-                  <Typography
-                    variant="h3"
-                    sx={{
-                      fontWeight: 500,
-                      fontVariantNumeric: "tabular-nums",
-                      color: hasEnoughData ? scoreColor : "text.disabled",
-                      lineHeight: 1.1,
-                    }}
+                  <ViewTransition
+                    name={`course-score-${course.id}`}
+                    share="md-shared-text"
+                    default="none"
                   >
-                    {hasEnoughData ? score.toFixed(1) : "—"}
-                  </Typography>
+                    <Typography
+                      variant="h3"
+                      sx={{
+                        fontWeight: 500,
+                        fontVariantNumeric: "tabular-nums",
+                        color: hasEnoughData ? scoreColor : "text.disabled",
+                        lineHeight: 1.1,
+                        width: "fit-content",
+                      }}
+                    >
+                      {hasEnoughData ? score.toFixed(1) : "—"}
+                    </Typography>
+                  </ViewTransition>
                   <Typography
                     variant="h6"
                     sx={{
@@ -414,5 +446,6 @@ export default function CourseDetailCard({
         </Grid>
       </CardContent>
     </Card>
+    </ViewTransition>
   );
 }

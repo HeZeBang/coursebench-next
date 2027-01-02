@@ -114,6 +114,7 @@ export default function Header() {
         position="sticky"
         color="inherit"
         elevation={elevated ? 4 : 0}
+        style={{ viewTransitionName: "site-header" }}
         sx={{
           bgcolor: "background.paper",
           color: "text.primary",
@@ -144,6 +145,7 @@ export default function Header() {
             <Box
               component={Link}
               href="/"
+              transitionTypes={[pathname.startsWith("/course/") ? "nav-back" : "tab-switch"]}
               sx={{
                 textDecoration: "none",
                 display: "inline-flex",
@@ -180,6 +182,11 @@ export default function Header() {
                     value={link.href}
                     component={Link}
                     href={link.href}
+                    transitionTypes={[
+                      link.href === "/" && pathname.startsWith("/course/")
+                        ? "nav-back"
+                        : "tab-switch",
+                    ]}
                   />
                 ))}
               </Tabs>
@@ -435,6 +442,11 @@ export default function Header() {
                 <ListItemButton
                   component={Link}
                   href={link.href}
+                  transitionTypes={[
+                    link.href === "/" && pathname.startsWith("/course/")
+                      ? "nav-back"
+                      : "tab-switch",
+                  ]}
                   selected={selected}
                   onClick={() => setDrawerOpen(false)}
                   sx={{ borderRadius: 1 }}

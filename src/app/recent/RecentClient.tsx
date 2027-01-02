@@ -10,6 +10,7 @@ import useSWRInfinite from "swr/infinite";
 import { fetcher } from "@/lib/fetcher";
 import { UserCommentCard } from "@/components/user";
 import EmptyState from "@/components/layout/EmptyState";
+import PageTransition from "@/components/layout/PageTransition";
 import type { ApiResponse, Comment } from "@/types";
 
 interface RecentCommentsPage {
@@ -67,7 +68,8 @@ export default function RecentClient({ firstPage }: RecentClientProps) {
   }, [handleObserver]);
 
   return (
-    <Container maxWidth="md" sx={{ py: 4 }}>
+    <PageTransition>
+      <Container maxWidth="md" sx={{ py: 4 }}>
       <Typography variant="h5" sx={{ fontWeight: 700 }} gutterBottom>
         最近评价
       </Typography>
@@ -99,6 +101,7 @@ export default function RecentClient({ firstPage }: RecentClientProps) {
           )}
         </>
       )}
-    </Container>
+      </Container>
+    </PageTransition>
   );
 }
