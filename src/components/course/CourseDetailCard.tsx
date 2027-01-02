@@ -10,13 +10,14 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import LinearProgress from "@mui/material/LinearProgress";
 import Rating from "@mui/material/Rating";
+import { useTheme } from "@mui/material/styles";
 import NextLink from "next/link";
 
 import type { CourseDetail, GroupTeacher, Comment } from "@/types";
 import {
   getScoreInfo,
-  getInstituteColor,
-  getInstituteAbbr,
+  getInstituteDisplayColor,
+  getContrastTextColor,
   judgeItems,
   getJudgeInfo,
   ENOUGH_DATA_THRESHOLD,
@@ -28,7 +29,6 @@ import {
   calculateStarDistribution,
   starDistributionToPercentages,
 } from "@/utils";
-import { BarcodeReader } from "@mui/icons-material";
 
 /* ── helpers ─────────────────────────────────────────────── */
 
@@ -59,11 +59,15 @@ export default function CourseDetailCard({
   course,
   comments = [],
 }: CourseDetailCardProps) {
+  const theme = useTheme();
   const teachers = useMemo(() => collectTeachers(course), [course]);
+  const instColor = getInstituteDisplayColor(
+    course.institute,
+    theme.palette.mode,
+  );
 
   // Calculate dynamic scores based on filtered comments
   const dynamicScores = useMemo(() => {
-    // Calculate average scores from filtered comments
     const dimensionSums = [0, 0, 0, 0];
     let validCommentCount = 0;
 
@@ -90,7 +94,7 @@ export default function CourseDetailCard({
       dimensionScores,
       commentCount: validCommentCount,
     };
-  }, [comments, course.score, course.comment_num]);
+  }, [comments]);
 
   const { avg, score, hasEnoughData, dimensionScores, commentCount } =
     dynamicScores;
@@ -99,7 +103,6 @@ export default function CourseDetailCard({
     commentCount,
   );
 
-  // Calculate star distribution from comments
   const starDistribution = useMemo(
     () => calculateStarDistribution(comments),
     [comments],
@@ -110,8 +113,11 @@ export default function CourseDetailCard({
   );
 
   return (
-    <Card sx={{ width: "100%" }}>
-      <CardContent>
+    <Card sx={{ width: "100%", overflow: "hidden" }}>
+      {/* Institute accent strip */}
+      <Box sx={{ height: 4, bgcolor: instColor }} />
+
+      <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
         <Grid container spacing={3}>
           {/* ─── Left column: course info ─── */}
           <Grid size={{ xs: 12, md: "grow" }}>
@@ -123,41 +129,72 @@ export default function CourseDetailCard({
                 height: "100%",
               }}
             >
-              {/* Name + meta chips */}
+              {/* Name + meta */}
               <Box>
-                <Typography sx={{ fontWeight: 700 }} variant="h4">
+                <Typography variant="h4" sx={{ fontWeight: 500 }}>
                   {course.name}
                 </Typography>
                 {course.name_en && (
                   <Typography
                     variant="subtitle1"
                     color="text.secondary"
-                    sx={{ mt: 0.25 }}
+                    sx={{ mt: 0.25, fontWeight: 400 }}
                   >
                     {course.name_en}
                   </Typography>
                 )}
-                <Typography
-                  variant="subtitle2"
-                  color="text.secondary"
-                  sx={{ mt: 0.5 }}
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    gap: 0.75,
+                    mt: 1.25,
+                  }}
                 >
-                  {[
-                    course.code,
-                    `${course.credit} 学分`,
-                    course.class_hour ? `${course.class_hour} 学时` : null,
-                    course.category || null,
-                    `${course.comment_num} 评论`,
-                  ]
-                    .filter(Boolean)
-                    .join(" | ")}
-                </Typography>
+                  <Chip
+                    label={course.code}
+                    size="small"
+                    sx={{
+                      bgcolor: instColor,
+                      color: getContrastTextColor(instColor),
+                      fontFamily: "var(--font-roboto-mono), monospace",
+                      fontSize: "0.75rem",
+                    }}
+                  />
+                  <Chip
+                    label={`${course.credit} 学分`}
+                    size="small"
+                    variant="outlined"
+                  />
+                  {course.class_hour ? (
+                    <Chip
+                      label={`${course.class_hour} 学时`}
+                      size="small"
+                      variant="outlined"
+                    />
+                  ) : null}
+                  {course.category ? (
+                    <Chip
+                      label={course.category}
+                      size="small"
+                      variant="outlined"
+                    />
+                  ) : null}
+                  <Chip
+                    label={`${course.comment_num} 条评价`}
+                    size="small"
+                    variant="outlined"
+                  />
+                </Box>
               </Box>
 
               {/* Institute */}
-              <Box sx={{ mt: 3 }}>
-                <Typography variant="subtitle1">开课单位:</Typography>
-                <Typography variant="body2" color="text.secondary">
+              <Box sx={{ mt: 2.5 }}>
+                <Typography variant="subtitle2" color="text.secondary">
+                  开课单位
+                </Typography>
+                <Typography variant="body1" sx={{ mt: 0.25 }}>
                   {course.institute}
                 </Typography>
               </Box>
@@ -165,22 +202,25 @@ export default function CourseDetailCard({
               {/* Teachers */}
               {teachers.length > 0 && (
                 <Box sx={{ mt: 2 }}>
-                  <Typography variant="subtitle1">授课老师:</Typography>
+                  <Typography variant="subtitle2" color="text.secondary">
+                    授课教师
+                  </Typography>
                   <Box
                     sx={{
                       display: "flex",
                       flexWrap: "wrap",
-                      gap: 0.5,
-                      mt: 0.5,
+                      gap: 0.75,
+                      mt: 0.75,
                     }}
                   >
-                    {teachers.map((t, idx) => (
+                    {teachers.map((t) => (
                       <Chip
                         key={t.id}
                         component={NextLink}
                         href={`/teacher/${t.id}`}
                         clickable
                         size="small"
+                        variant="outlined"
                         label={t.name}
                       />
                     ))}
@@ -192,8 +232,8 @@ export default function CourseDetailCard({
 
           {/* ─── Right column: ratings ─── */}
           <Grid size={{ xs: 12, md: 5 }}>
-            <Typography sx={{ fontWeight: 700 }} variant="subtitle1" >
-              Ratings &amp; Reviews
+            <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 1 }}>
+              评分概览
             </Typography>
 
             <Box
@@ -210,80 +250,61 @@ export default function CourseDetailCard({
                   gap: 0.5,
                   flexDirection: "column",
                   alignItems: "center",
-                  minWidth: "7rem",
+                  minWidth: 108,
                 }}
               >
                 {/* Overall score */}
                 <Box sx={{ display: "flex", alignItems: "baseline" }}>
-                  {hasEnoughData ? (
-                    <>
-                      <Typography
-                        variant="h3"
-                        
-                        sx={{ fontWeight: 700, fontFamily: "Arial, serif", color: scoreColor }}
-                      >
-                        {(score / 1).toFixed(1)}
-                      </Typography>
-                    </>
-                  ) : (
-                    <Typography
-                      variant="h3"
-                      
-                      sx={{ fontWeight: 700, fontFamily: "Arial, serif", color: "#B0B0B0" }}
-                    >
-                      -
-                    </Typography>
-                  )}
                   <Typography
-                    variant="h5"
-                    
-                    sx={{ fontWeight: 700,
+                    variant="h3"
+                    sx={{
+                      fontWeight: 500,
+                      fontVariantNumeric: "tabular-nums",
+                      color: hasEnoughData ? scoreColor : "text.disabled",
+                      lineHeight: 1.1,
+                    }}
+                  >
+                    {hasEnoughData ? score.toFixed(1) : "—"}
+                  </Typography>
+                  <Typography
+                    variant="h6"
+                    sx={{
+                      fontWeight: 400,
                       ml: 0.5,
-                      color: hasEnoughData ? scoreColor : "#B0B0B0",
+                      color: hasEnoughData ? scoreColor : "text.disabled",
                     }}
                   >
                     /5
                   </Typography>
                 </Box>
 
-                {hasEnoughData ? (
-                  <Chip
-                    label={scoreLabel}
-                    size="small"
-                    sx={{
-                      bgcolor: scoreColor,
-                      color: "#fff",
-                      fontWeight: 600,
-                    }}
-                  />
-                ) : (
-                  <Chip
-                    label="数据不足"
-                    size="small"
-                    sx={{
-                      bgcolor: scoreColor,
-                      color: "#fff",
-                      fontWeight: 600,
-                    }}
-                  />
-                )}
-                <Typography sx={{ fontSize: 12 }}
-                  variant="body2"
-                  
+                <Chip
+                  label={hasEnoughData ? scoreLabel : "数据不足"}
+                  size="small"
+                  sx={{
+                    bgcolor: scoreColor,
+                    color: getContrastTextColor(scoreColor),
+                    fontWeight: 500,
+                    height: 22,
+                  }}
+                />
+                <Typography
+                  variant="caption"
                   color="text.secondary"
+                  sx={{ mt: 0.25 }}
                 >
                   {commentCount} 人评分
                 </Typography>
               </Box>
 
-              <Divider orientation="vertical" flexItem sx={{ my: 2 }} />
+              <Divider orientation="vertical" flexItem sx={{ my: 1 }} />
 
               {/* Star distribution bars */}
-              <Box sx={{ my: 2, flexGrow: "1" }}>
+              <Box sx={{ my: 1, flexGrow: 1 }}>
                 {[5, 4, 3, 2, 1].map((star) => {
                   const barColor = hasEnoughData
-                    ? (scoreInfo[star + 1]?.color ?? "#B0B0B0")
-                    : "#B0B0B0";
+                    ? (scoreInfo[star + 1]?.color ?? "#757575")
+                    : "#9e9e9e";
                   const percentage =
                     hasEnoughData && comments.length > 0
                       ? starPercentages[star - 1]
@@ -295,12 +316,16 @@ export default function CourseDetailCard({
                   return (
                     <Box
                       key={star}
-                      sx={{ display: "flex", alignItems: "center", mb: 0.25 }}
+                      sx={{ display: "flex", alignItems: "center", mb: 0.5 }}
                       title={`${count} 人评为 ${star} 星`}
                     >
                       <Typography
-                        variant="body2"
-                        sx={{ mr: 0.5, minWidth: 12 }}
+                        variant="caption"
+                        sx={{
+                          mr: 0.5,
+                          minWidth: 12,
+                          fontVariantNumeric: "tabular-nums",
+                        }}
                       >
                         {star}
                       </Typography>
@@ -316,19 +341,23 @@ export default function CourseDetailCard({
                         value={percentage}
                         sx={{
                           flex: 1,
-                          height: 4,
-                          borderRadius: 2,
-                          bgcolor: `${barColor}22`,
-                          "& .MuiLinearProgress-bar": { bgcolor: barColor },
+                          height: 6,
+                          borderRadius: 3,
+                          bgcolor: `${barColor}24`,
+                          "& .MuiLinearProgress-bar": {
+                            bgcolor: barColor,
+                            borderRadius: 3,
+                          },
                         }}
                       />
                       <Typography
                         variant="caption"
                         sx={{
                           ml: 1,
-                          minWidth: 28,
-                          fontSize: 10,
+                          minWidth: 24,
+                          textAlign: "right",
                           color: "text.secondary",
+                          fontVariantNumeric: "tabular-nums",
                         }}
                       >
                         {count > 0 ? count : ""}
@@ -339,7 +368,7 @@ export default function CourseDetailCard({
               </Box>
             </Box>
 
-            {/* Dimension scores as chips (matching Vue layout) */}
+            {/* Dimension scores */}
             {dimensionScores && dimensionScores.length >= 4 && (
               <Grid container spacing={1} sx={{ mt: 2 }}>
                 {judgeItems.map((label, i) => {
@@ -347,22 +376,21 @@ export default function CourseDetailCard({
                   const info =
                     dimScore > 0
                       ? getJudgeInfo(i, dimensionScores[i])
-                      : { label: "数据不足", color: "#B0B0B0" };
+                      : { label: "数据不足", color: "#757575" };
                   return (
                     <Grid key={label} size={{ xs: 6, sm: 3, md: 6 }}>
                       <Box
                         sx={{
                           display: "flex",
                           alignItems: "center",
-                          justifyContent: "center",
-                          gap: 1,
+                          justifyContent: "space-between",
+                          px: 1.25,
+                          py: 0.75,
+                          borderRadius: 1,
+                          bgcolor: "action.hover",
                         }}
                       >
-                        <Typography
-                          variant="body2"
-                          
-                          sx={{ fontWeight: 700, minWidth: 57 }}
-                        >
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 500 }}>
                           {label}
                         </Typography>
                         <Chip
@@ -370,9 +398,10 @@ export default function CourseDetailCard({
                           size="small"
                           sx={{
                             bgcolor: info.color,
-                            color: "#fff",
-                            fontSize: "0.75rem",
+                            color: getContrastTextColor(info.color),
+                            fontSize: "0.7rem",
                             height: 20,
+                            "& .MuiChip-label": { px: 0.75 },
                           }}
                         />
                       </Box>

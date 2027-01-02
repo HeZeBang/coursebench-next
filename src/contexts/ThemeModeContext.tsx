@@ -49,11 +49,6 @@ export function ThemeModeProvider({ children }: { children: ReactNode }) {
     setMode((prevMode) => (prevMode === "light" ? "dark" : "light"));
   };
 
-  // Avoid hydration mismatch by not rendering until mounted
-  if (!mounted) {
-    return null;
-  }
-
   return (
     <ThemeModeContext.Provider value={{ mode, toggleTheme }}>
       {children}

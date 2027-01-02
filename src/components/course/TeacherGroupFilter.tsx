@@ -1,15 +1,11 @@
 "use client";
 
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Typography from "@mui/material/Typography";
-import FormGroup from "@mui/material/FormGroup";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Checkbox from "@mui/material/Checkbox";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import CheckIcon from "@mui/icons-material/Check";
 
 import type { CourseGroup } from "@/types";
-import { Chip, Collapse, Stack } from "@mui/material";
-import { CheckOutlined } from "@mui/icons-material";
 
 interface TeacherGroupFilterProps {
   groups: CourseGroup[];
@@ -32,42 +28,47 @@ export default function TeacherGroupFilter({
 
   if (groups.length === 0) return null;
 
+  const isFiltered = selectedGroupIds.length < groups.length;
+
   return (
-    <Stack sx={{ flexWrap: "wrap" }} direction="row" spacing={1}  useFlexGap>
-      {groups.map((group) => {
-        const teacherName =
-          group.teachers.map((t) => t.name).join(", ") || "未知";
-        return (
-          <Chip
-            key={group.id}
-            size="medium"
-            variant={
-              selectedGroupIds.includes(group.id) ? "filled" : "outlined"
-            }
-            onClick={() => handleToggle(group.id)}
-            sx={{
-              height: "auto",
-              "& .MuiChip-label": {
-                display: "block",
-                whiteSpace: "normal",
-              },
-            }}
-            label={
-              <Stack direction="row"  sx={{ alignItems: "center", my: 1 }}>
-                <Collapse
-                  in={selectedGroupIds.includes(group.id)}
-                  orientation="horizontal"
-                >
-                  <CheckOutlined sx={{ mr: 1 }} />
-                </Collapse>
-                <Typography variant="body2">
-                  {teacherName} ({group.comment_num})
-                </Typography>
-              </Stack>
-            }
-          />
-        );
-      })}
-    </Stack>
+    <Box>
+      {isFiltered && (
+        <Box sx={{ mb: 1 }}>
+          <Button
+            size="small"
+            onClick={() => onSelectedChange(groups.map((g) => g.id))}
+          >
+            显示全部授课教师
+          </Button>
+        </Box>
+      )}
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+        {groups.map((group) => {
+          const teacherName =
+            group.teachers.map((t) => t.name).join("、") || "未知";
+          const isSelected = selectedGroupIds.includes(group.id);
+          return (
+            <Chip
+              key={group.id}
+              size="small"
+              icon={isSelected ? <CheckIcon fontSize="small" /> : undefined}
+              color={isSelected ? "primary" : "default"}
+              variant={isSelected ? "filled" : "outlined"}
+              onClick={() => handleToggle(group.id)}
+              label={`${teacherName} (${group.comment_num})`}
+              sx={{
+                maxWidth: "100%",
+                height: "auto",
+                minHeight: 28,
+                "& .MuiChip-label": {
+                  whiteSpace: "normal",
+                  py: 0.25,
+                },
+              }}
+            />
+          );
+        })}
+      </Box>
+    </Box>
   );
 }

@@ -20,14 +20,13 @@ export default function SmartMarkdown({
   const [expanded, setExpanded] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const { lines, shouldCollapse, preview } = useMemo(() => {
+  const { shouldCollapse, preview } = useMemo(() => {
     const lineArray = content.split("\n");
-    const isCollapsible = lineArray.length > COLLAPSE_LINES;
+    const isCollapsible = lineArray.length > COLLAPSE_LINES || content.length > 360;
     const previewText = isCollapsible
       ? lineArray.slice(0, COLLAPSE_LINES).join("\n")
       : content;
     return {
-      lines: lineArray,
       shouldCollapse: isCollapsible,
       preview: previewText,
     };

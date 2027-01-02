@@ -66,6 +66,8 @@ export default function CommentEditor({
 
   const [loading, setLoading] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState(0); // 0: edit, 1: preview
 
@@ -75,8 +77,8 @@ export default function CommentEditor({
   const [scores, setScores] = useState<number[]>(
     existingComment?.score ?? [3, 3, 3, 3],
   );
-  const [groupId, setGroupId] = useState(
-    existingComment?.group?.id ?? undefined,
+  const [groupId, setGroupId] = useState<number | "">(
+    existingComment?.group?.id ?? (groups.length === 1 ? groups[0].id : ""),
   );
   const [year, setYear] = useState(
     existingComment?.semester
@@ -101,7 +103,9 @@ export default function CommentEditor({
     setTitle(existingComment?.title ?? "");
     setContent(existingComment?.content ?? "");
     setScores(existingComment?.score ?? [3, 3, 3, 3]);
-    setGroupId(existingComment?.group?.id ?? undefined);
+    setGroupId(
+      existingComment?.group?.id ?? (groups.length === 1 ? groups[0].id : ""),
+    );
     setYear(
       existingComment?.semester
         ? String(Math.floor(existingComment.semester / 100))
@@ -112,12 +116,12 @@ export default function CommentEditor({
         ? String(existingComment.semester % 100).padStart(2, "0")
         : "",
     );
-    setIsAnonymous(
-      existingComment?.is_anonymous ?? false,
-    );
+    setIsAnonymous(existingComment?.is_anonymous ?? false);
     setError("");
+    setSubmitted(false);
+    setConfirmDelete(false);
     setTab(0);
-  }, [existingComment]);
+  }, [existingComment, groups]);
 
   const handleScoreChange = useCallback(
     (index: number, value: number) => {
@@ -129,12 +133,13 @@ export default function CommentEditor({
   );
 
   const handleSubmit = useCallback(async () => {
-    if (!content.trim()) {
-      setError("请输入评价内容");
+    setSubmitted(true);
+    if (!title.trim() || groupId === "" || year === "" || semester === "") {
+      setError("请填写标题、教师、修读年份与学期");
       return;
     }
-    if (groupId === null || year == "" || semester == "" || title == "") {
-      setError("请填写所有必填项");
+    if (!content.trim()) {
+      setError("请输入评价内容");
       return;
     }
     setLoading(true);
@@ -150,7 +155,7 @@ export default function CommentEditor({
       const payload = existingComment
         ? {
             id: existingComment.id,
-            title,
+            title: title.trim(),
             content,
             semester: semesterValue,
             is_anonymous: isAnonymous,
@@ -159,7 +164,7 @@ export default function CommentEditor({
           }
         : {
             group: groupId,
-            title,
+            title: title.trim(),
             content,
             semester: semesterValue,
             is_anonymous: isAnonymous,
@@ -193,6 +198,10 @@ export default function CommentEditor({
 
   const handleDelete = useCallback(async () => {
     if (!existingComment) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
     setDeleteLoading(true);
     setError("");
     try {
@@ -207,14 +216,14 @@ export default function CommentEditor({
     } finally {
       setDeleteLoading(false);
     }
-  }, [existingComment, showSnackbar, onSuccess]);
+  }, [existingComment, confirmDelete, showSnackbar, onSuccess]);
 
   return (
     <>
       <DialogTitle>
         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
           {onBack && (
-            <IconButton size="small" onClick={onBack} edge="start">
+            <IconButton size="small" onClick={onBack} edge="start" aria-label="返回">
               <ArrowBackIcon />
             </IconButton>
           )}
@@ -222,14 +231,14 @@ export default function CommentEditor({
         </Box>
       </DialogTitle>
 
-      <DialogContent>
+      <DialogContent dividers>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
           </Alert>
         )}
 
-        <Box sx={{ display: "flex", gap: 2, alignItems: "baseline" }}>
+        <Box sx={{ display: "flex", gap: 2, alignItems: "center", mb: 2 }}>
           <UserAvatar
             userProfile={isAnonymous ? null : userProfile}
             size={40}
@@ -238,66 +247,61 @@ export default function CommentEditor({
           {/* Title */}
           <TextField
             fullWidth
-            variant="standard"
             size="small"
-            label="标题"
+            label="评价标题"
             required
-            error={title == ""}
+            error={submitted && !title.trim()}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            sx={{ mb: 2 }}
           />
         </Box>
 
         {/* Teacher select + Year + Semester */}
-        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, mb: 2 }}>
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel variant="standard" required error={!groupId}>
-              教师
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1.5, alignItems: "center", mb: 2 }}>
+          <FormControl size="small" sx={{ minWidth: 160, flex: "1 1 160px" }}>
+            <InputLabel required error={submitted && groupId === ""}>
+              授课教师
             </InputLabel>
             <Select
-              variant="standard"
               value={groupId}
-              label="教师"
+              label="授课教师"
               onChange={(e) => setGroupId(Number(e.target.value))}
               disabled={!!existingComment}
               required
-              error={!groupId}
+              error={submitted && groupId === ""}
             >
               {groups.map((g) => (
                 <MenuItem key={g.id} value={g.id}>
-                  {g.teachers.map((t) => t.name).join(", ") || "未知"}
+                  {g.teachers.map((t) => t.name).join("、") || "未知"}
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 100 }}>
-            <InputLabel variant="standard" required error={year == ""}>
+          <FormControl size="small" sx={{ minWidth: 112 }}>
+            <InputLabel required error={submitted && year === ""}>
               修读年份
             </InputLabel>
             <Select
               required
-              error={year == ""}
-              variant="standard"
+              error={submitted && year === ""}
               value={year}
               label="修读年份"
               onChange={(e) => setYear(e.target.value)}
             >
               {rawYearItems.map((y) => (
-                <MenuItem key={y} value={y}>
+                <MenuItem key={y} value={String(y)}>
                   {y}
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
-          <FormControl size="small" sx={{ minWidth: 100 }}>
-            <InputLabel variant="standard" required error={semester == ""}>
+          <FormControl size="small" sx={{ minWidth: 112 }}>
+            <InputLabel required error={submitted && semester === ""}>
               修读学期
             </InputLabel>
             <Select
               required
-              error={semester == ""}
-              variant="standard"
+              error={submitted && semester === ""}
               value={semester}
               label="修读学期"
               onChange={(e) => setSemester(e.target.value)}
@@ -314,20 +318,23 @@ export default function CommentEditor({
           <FormControlLabel
             control={
               <Switch
+                size="small"
                 checked={isAnonymous}
                 onChange={(e) => setIsAnonymous(e.target.checked)}
               />
             }
             label="匿名发布"
-            sx={{ mt: 1 }}
+            slotProps={{ typography: { variant: "body2" } }}
           />
         </Box>
 
         {/* Content: Edit / Preview tabs */}
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 1 }}>
-          <Tab label="编辑" />
-          <Tab label="预览" />
-        </Tabs>
+        <Box sx={{ borderBottom: 1, borderColor: "divider", mb: 1.5 }}>
+          <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+            <Tab label="编辑" />
+            <Tab label="预览" />
+          </Tabs>
+        </Box>
 
         {tab === 0 && (
           <TextField
@@ -335,8 +342,9 @@ export default function CommentEditor({
             multiline
             minRows={6}
             maxRows={20}
-            placeholder="支持 Markdown 语法..."
+            placeholder="支持 Markdown 语法，分享你的真实上课体验、考核方式与建议..."
             value={content}
+            error={submitted && !content.trim()}
             onChange={(e) => setContent(e.target.value)}
           />
         )}
@@ -348,7 +356,7 @@ export default function CommentEditor({
               borderColor: "divider",
               borderRadius: 1,
               p: 2,
-              minHeight: 150,
+              minHeight: 168,
             }}
           >
             {content ? (
@@ -396,7 +404,7 @@ export default function CommentEditor({
                 onChange={(_, val) => handleScoreChange(i, val as number)}
                 marks
                 sx={{
-                  color: gradingInfo.color[scores[i] - 1] ?? "#B0B0B0",
+                  color: gradingInfo.color[scores[i] - 1] ?? "#757575",
                 }}
               />
             </Grid>
@@ -404,7 +412,7 @@ export default function CommentEditor({
         </Grid>
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 2 }}>
+      <DialogActions sx={{ px: 3, py: 2 }}>
         <Button onClick={onClose}>取消</Button>
 
         <Box sx={{ flex: 1 }} />
@@ -412,17 +420,20 @@ export default function CommentEditor({
         {existingComment && (
           <Button
             color="error"
+            variant={confirmDelete ? "contained" : "text"}
+            disableElevation
             onClick={handleDelete}
             disabled={deleteLoading}
             startIcon={
               deleteLoading ? <CircularProgress size={16} /> : <DeleteIcon />
             }
           >
-            删除
+            {confirmDelete ? "确认删除" : "删除"}
           </Button>
         )}
         <Button
           variant="contained"
+          disableElevation
           onClick={handleSubmit}
           disabled={loading}
           startIcon={loading ? <CircularProgress size={16} /> : undefined}

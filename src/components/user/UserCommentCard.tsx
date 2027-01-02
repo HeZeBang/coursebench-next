@@ -3,51 +3,48 @@
 import Link from "next/link";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import CardActions from "@mui/material/CardActions";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
+import Button from "@mui/material/Button";
+import Divider from "@mui/material/Divider";
+import MuiLink from "@mui/material/Link";
+import Tooltip from "@mui/material/Tooltip";
+import { useTheme } from "@mui/material/styles";
+import AccessTime from "@mui/icons-material/AccessTime";
+import RateReviewOutlined from "@mui/icons-material/RateReviewOutlined";
+import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
+import ThumbUpOutlined from "@mui/icons-material/ThumbUpOutlined";
+import Update from "@mui/icons-material/Update";
 
 import type { Comment } from "@/types";
-import { getInstituteColor, getScoreInfo } from "@/constants";
-import { unixToReadable, getUserDisplayName } from "@/utils";
-import { Badge, Button, ButtonBase, CardActions, CardMedia, Stack } from "@mui/material";
-import { semesterToReadable, timeAgo } from "@/utils/formatTime";
 import {
-  AccessTime,
-  InfoOutlined,
-  RateReviewOutlined,
-  SchoolOutlined,
-  SubtitlesOutlined,
-  ThumbUp,
-  Update,
-} from "@mui/icons-material";
-import { gradeEnum } from "@/constants/info";
+  getInstituteDisplayColor,
+  getContrastTextColor,
+} from "@/constants";
+import { getUserDisplayName, unixToReadable } from "@/utils";
+import { semesterToReadable, timeAgo } from "@/utils/formatTime";
 import UserAvatar from "./UserAvatar";
 import SmartMarkdown from "../mdx/SmartMarkdown";
-import { useRouter } from "next/navigation";
 
 interface UserCommentCardProps {
   comment: Comment;
 }
 
 export default function UserCommentCard({ comment }: UserCommentCardProps) {
-  const { color: scoreColor } = getScoreInfo(
-    comment.score?.[0] ?? 0,
-    1, // user comments always have data
+  const theme = useTheme();
+  const instColor = getInstituteDisplayColor(
+    comment.course.institute,
+    theme.palette.mode,
   );
-  const instColor = getInstituteColor(comment.course.institute);
-
-  // Display name
-  const displayName = getUserDisplayName(
-    comment.user,
-    comment.is_anonymous,
-  );
-
-  const router = useRouter();
+  const displayName = getUserDisplayName(comment.user, comment.is_anonymous);
+  const isEdited =
+    comment.update_time && comment.update_time !== comment.post_time;
 
   return (
-    <Card variant="outlined" sx={{ mb: 2 }}>
-      <CardContent>
+    <Card sx={{ mb: 2 }}>
+      <CardContent sx={{ pb: 1.5 }}>
         {/* Header */}
         <Box
           sx={{
@@ -55,61 +52,48 @@ export default function UserCommentCard({ comment }: UserCommentCardProps) {
             flexWrap: "wrap",
             justifyContent: "space-between",
             alignItems: "center",
-            mb: 1,
+            gap: 1,
+            mb: 1.5,
           }}
         >
-          <Box
-            sx={{
-              display: "flex",
-              gap: 1,
-              alignItems: "center",
-            }}
-          >
+          <Box sx={{ display: "flex", gap: 1.25, alignItems: "center", minWidth: 0 }}>
             <UserAvatar
-              userProfile={comment.user}
+              userProfile={comment.is_anonymous ? null : comment.user}
               size={40}
-              sx={{ borderRadius: 1 }}
             />
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 0.1,
-              }}
-            >
-              <ButtonBase
-                component={Link}
-                href={`/course/${comment.course.id}`}
-                sx={{ mx: -0.5, pb: 0.3, px: 0.5, borderRadius: 0.5 }}
+            <Box sx={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: 0.75,
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                }}
               >
-                <Box
-                  sx={{
-                    display: "flex",
-                    gap: 0.5,
-                    alignItems: "center",
-                    flexWrap: "wrap",
-                  }}
+                <MuiLink
+                  component={Link}
+                  href={`/course/${comment.course.id}`}
+                  underline="hover"
+                  color="text.primary"
+                  variant="subtitle2"
+                  sx={{ fontWeight: 500 }}
                 >
-                  <Typography sx={{ fontWeight: 800 }}  color="textSecondary">
-                    {comment.course.name}
-                  </Typography>
-                  <Chip
-                    label={comment.course.code}
-                    size="small"
-                    sx={{
-                      backgroundColor: instColor,
-                      color: "white",
-                      fontSize: "0.65rem",
-                      height: "1rem",
-                      borderRadius: 0.8,
-                      "& .MuiChip-label": {
-                        px: 0.5,
-                      },
-                    }}
-                  />
-                </Box>
-              </ButtonBase>
-              <Typography variant="caption" color="textSecondary">
+                  {comment.course.name}
+                </MuiLink>
+                <Chip
+                  label={comment.course.code}
+                  size="small"
+                  sx={{
+                    backgroundColor: instColor,
+                    color: getContrastTextColor(instColor),
+                    fontFamily: "var(--font-roboto-mono), monospace",
+                    fontSize: "0.68rem",
+                    height: 20,
+                    "& .MuiChip-label": { px: 0.75 },
+                  }}
+                />
+              </Box>
+              <Typography variant="caption" color="text.secondary">
                 {displayName}
               </Typography>
             </Box>
@@ -119,99 +103,122 @@ export default function UserCommentCard({ comment }: UserCommentCardProps) {
             sx={{
               display: "flex",
               flexDirection: "column",
-              flexGrow: "1",
-              alignItems: "end",
-              gap: 0.1,
+              alignItems: "flex-end",
+              gap: 0.25,
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center" }}>
-              <Update sx={{ height: 14, mt: 0.1 }} />
-              <Typography variant="caption" color="textSecondary">
-                {timeAgo(comment.update_time)}
-              </Typography>
-            </Box>
-            <Box sx={{ display: "flex", alignItems: "center" }}>
-              <RateReviewOutlined sx={{ height: 14, mt: 0.1 }} />
-              <Typography variant="caption" color="textSecondary">
-                {timeAgo(comment.post_time)}
-              </Typography>
-            </Box>
-          </Box>
-        </Box>
-
-        {/* Content */}
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            mb: 1,
-          }}
-        >
-          <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-            <Typography sx={{ fontWeight: 600 }} variant="h5" >
-              <SubtitlesOutlined
-                sx={{ mr: 1, display: "inline-block", mb: 0.5 }}
-              />
-              {comment.title || "无标题"}
-            </Typography>
-
-            <Box sx={{ display: "flex", gap: 2 }}>
-              {comment.semester && (
+            <Tooltip title={`发布于 ${unixToReadable(comment.post_time)}`}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "text.secondary",
+                }}
+              >
+                <RateReviewOutlined sx={{ fontSize: 14 }} />
+                <Typography variant="caption" color="text.secondary">
+                  {timeAgo(comment.post_time)}
+                </Typography>
+              </Box>
+            </Tooltip>
+            {isEdited && (
+              <Tooltip title={`最后编辑于 ${unixToReadable(comment.update_time)}`}>
                 <Box
                   sx={{
                     display: "flex",
                     alignItems: "center",
-                    flexWrap: "wrap",
+                    gap: 0.5,
+                    color: "text.secondary",
                   }}
                 >
-                  <AccessTime
-                    sx={{ height: 16, width: 16, mt: 0.2, mr: 0.5 }}
-                  />
-                  <Typography variant="body2" color="textSecondary">
-                    {semesterToReadable(comment.semester)}
+                  <Update sx={{ fontSize: 14 }} />
+                  <Typography variant="caption" color="text.secondary">
+                    {timeAgo(comment.update_time)}
                   </Typography>
                 </Box>
-              )}
-
-              {comment.group.teachers.length > 0 && (
-                <Box sx={{ display: "flex", alignItems: "center" }}>
-                  <SchoolOutlined
-                    sx={{ height: 16, width: 16, mt: 0.2, mr: 0.5 }}
-                  />
-                  <Typography variant="body2" color="textSecondary">
-                    {comment.group.teachers.map((e) => e.name).join(" ")}
-                  </Typography>
-                </Box>
-              )}
-            </Box>
+              </Tooltip>
+            )}
           </Box>
         </Box>
 
-        {/* Content */}
-        {comment.content && (
-          <SmartMarkdown content={comment.content} noExpand />
-        )}
+        {/* Title + Meta */}
+        <Box sx={{ mb: 1.25 }}>
+          <Typography
+            variant="h6"
+            sx={{ fontSize: "1.05rem", fontWeight: 500, mb: 0.75 }}
+          >
+            {comment.title || "无标题"}
+          </Typography>
+
+          <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap" }}>
+            {comment.semester > 0 && (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "text.secondary",
+                }}
+              >
+                <AccessTime sx={{ fontSize: 15 }} />
+                <Typography variant="caption" color="text.secondary">
+                  {semesterToReadable(comment.semester)}
+                </Typography>
+              </Box>
+            )}
+
+            {comment.group.teachers.length > 0 && (
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "text.secondary",
+                }}
+              >
+                <SchoolOutlined sx={{ fontSize: 15 }} />
+                <Typography variant="caption" color="text.secondary">
+                  {comment.group.teachers.map((e) => e.name).join("、")}
+                </Typography>
+              </Box>
+            )}
+          </Box>
+        </Box>
+
+        {/* Markdown preview */}
+        {comment.content && <SmartMarkdown content={comment.content} noExpand />}
       </CardContent>
-      <CardActions sx={{ mt: -5 }}>
+
+      <Divider />
+
+      <CardActions sx={{ px: 2, py: 1 }}>
         <Button
+          size="small"
           component={Link}
           href={`/course/${comment.course.id}#comment-${comment.id}`}
         >
-          阅读更多
+          阅读全文
         </Button>
-        <Box sx={{ flex: "1" }} />
-        <Stack direction="row" sx={{ pr: 1 }} spacing={2}>
-          <Box>
-            <ThumbUp
-              fontSize="small"
-              sx={{ height: 16, width: 16, color: "text.secondary", mr: 1 }}
-            />
-            <Typography variant="caption">
-              {Math.max(comment.like - comment.dislike, 0)}
-            </Typography>
-          </Box>
-        </Stack>
+        <Box sx={{ flexGrow: 1 }} />
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: 0.5,
+            pr: 0.5,
+            color: "text.secondary",
+          }}
+        >
+          <ThumbUpOutlined sx={{ fontSize: 15 }} />
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ fontVariantNumeric: "tabular-nums" }}
+          >
+            {Math.max(comment.like - comment.dislike, 0)}
+          </Typography>
+        </Box>
       </CardActions>
     </Card>
   );

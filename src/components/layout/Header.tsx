@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import AppBar from "@mui/material/AppBar";
@@ -14,14 +14,32 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import Box from "@mui/material/Box";
 import Tooltip from "@mui/material/Tooltip";
+import Container from "@mui/material/Container";
+import Collapse from "@mui/material/Collapse";
+import Divider from "@mui/material/Divider";
+import List from "@mui/material/List";
+import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import Tab from "@mui/material/Tab";
+import Tabs from "@mui/material/Tabs";
+import MuiLink from "@mui/material/Link";
 import useMediaQuery from "@mui/material/useMediaQuery";
+import useScrollTrigger from "@mui/material/useScrollTrigger";
 import { useTheme } from "@mui/material/styles";
 import MenuIcon from "@mui/icons-material/Menu";
 import SearchIcon from "@mui/icons-material/Search";
+import ClearIcon from "@mui/icons-material/Clear";
 import RegexIcon from "@mui/icons-material/DataObject";
 import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
-import SettingsIcon from "@mui/icons-material/Settings";
+import FeedbackOutlinedIcon from "@mui/icons-material/FeedbackOutlined";
+import MenuBookOutlinedIcon from "@mui/icons-material/MenuBookOutlined";
+import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import LoginOutlinedIcon from "@mui/icons-material/LoginOutlined";
+import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
 
 import { useAuth, useAuthDispatch } from "@/contexts/AuthContext";
 import { useSearch, useSearchDispatch } from "@/contexts/SearchContext";
@@ -34,88 +52,43 @@ import UserAvatar from "@/components/user/UserAvatar";
 import ThemeToggle from "@/components/ThemeToggle";
 import MobileDrawer from "./MobileDrawer";
 import Logo from "../Logo";
-import {
-  Collapse,
-  Divider,
-  Fab,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemText,
-  Slide,
-  Tab,
-  Tabs,
-  useScrollTrigger,
-} from "@mui/material";
-import React from "react";
-import { ArrowUpward, Feedback } from "@mui/icons-material";
 
 const navLinks = [
-  { label: "全部课程", href: "/" },
-  { label: "最近评价", href: "/recent" },
-  // { label: "赏金排名", href: "/ranking" },
-  { label: "关于我们", href: "/about" },
+  { label: "全部课程", href: "/", icon: MenuBookOutlinedIcon },
+  { label: "最近评价", href: "/recent", icon: RateReviewOutlinedIcon },
+  { label: "关于我们", href: "/about", icon: InfoOutlinedIcon },
 ] as const;
-
-function ElevationScroll(props: {
-  children?: React.ReactElement<{ elevation?: number }>;
-}) {
-  const { children } = props;
-  const trigger = useScrollTrigger({
-    disableHysteresis: true,
-    threshold: 0,
-  });
-
-  return children
-    ? React.cloneElement(children, {
-      elevation: trigger ? 4 : 0,
-    })
-    : null;
-}
-
-function BackToTop(props: { ref: React.Ref<React.ReactElement> }) {
-  const trigger = useScrollTrigger({
-    disableHysteresis: true,
-    threshold: 20,
-  });
-
-  return (
-    <Slide in={trigger} direction="up">
-      <Fab
-        variant="extended"
-        size="small"
-        color="primary"
-        sx={{
-          position: "fixed",
-          bottom: "20px",
-          left: "50%",
-          translate: "-50%",
-        }}
-      >
-        <ArrowUpward sx={{ mr: 0.2 }} />
-        返回顶部
-      </Fab>
-    </Slide>
-  );
-}
 
 export default function Header() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const pathname = usePathname();
+  const elevated = useScrollTrigger({
+    disableHysteresis: true,
+    threshold: 4,
+  });
 
   const { isLogin, userProfile } = useAuth();
   const authDispatch = useAuthDispatch();
   const { keys, isRegexp } = useSearch();
   const searchDispatch = useSearchDispatch();
   const showSnackbar = useSnackbar();
-  const AppBarRef = useRef(null);
 
-  // Menu state
+  // Menu & dialog state
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [registerOpen, setRegisterOpen] = useState(false);
+
+  const isInvalidRegex = useMemo(() => {
+    if (!isRegexp || !keys.trim()) return false;
+    try {
+      new RegExp(keys, "i");
+      return false;
+    } catch {
+      return true;
+    }
+  }, [isRegexp, keys]);
 
   const handleUserMenuOpen = useCallback(
     (e: React.MouseEvent<HTMLElement>) => setAnchorEl(e.currentTarget),
@@ -137,32 +110,51 @@ export default function Header() {
 
   return (
     <>
-      <ElevationScroll>
-        <AppBar
-          position="sticky"
-          color="default"
-          enableColorOnDark
-          className="transition-all"
-          ref={AppBarRef}
-        >
-          <Toolbar className="max-w-7xl w-full mx-auto">
+      <AppBar
+        position="sticky"
+        color="inherit"
+        elevation={elevated ? 4 : 0}
+        sx={{
+          bgcolor: "background.paper",
+          color: "text.primary",
+          borderBottom: 1,
+          borderColor: elevated ? "transparent" : "divider",
+          transition: theme.transitions.create(
+            ["box-shadow", "border-color"],
+            { duration: theme.transitions.duration.short },
+          ),
+        }}
+      >
+        <Container maxWidth="lg" disableGutters>
+          <Toolbar sx={{ px: { xs: 1.5, sm: 3 }, minHeight: { xs: 56, md: 64 } }}>
             {/* Mobile menu button */}
-            <Collapse in={isMobile} orientation="horizontal">
+            {isMobile && (
               <IconButton
                 edge="start"
+                color="inherit"
+                aria-label="打开导航菜单"
                 onClick={() => setDrawerOpen(true)}
                 sx={{ mr: 1 }}
               >
                 <MenuIcon />
               </IconButton>
-            </Collapse>
+            )}
 
             {/* Logo */}
-            <Link href="/" className="no-underline flex items-center mr-4">
-              <Logo sx={{ width: 130 }}  />
-            </Link>
+            <Box
+              component={Link}
+              href="/"
+              sx={{
+                textDecoration: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                mr: 3,
+              }}
+            >
+              <Logo size={40} sx={{ width: 124 }} />
+            </Box>
 
-            {/* Desktop nav links */}
+            {/* Desktop nav links — flush bottom MD2 Tabs */}
             {!isMobile && (
               <Tabs
                 value={
@@ -172,7 +164,14 @@ export default function Header() {
                 }
                 variant="scrollable"
                 scrollButtons="auto"
-                aria-label="navigation tabs"
+                aria-label="主导航"
+                sx={{
+                  minHeight: 64,
+                  "& .MuiTab-root": {
+                    minHeight: 64,
+                    px: 2,
+                  },
+                }}
               >
                 {navLinks.map((link) => (
                   <Tab
@@ -188,19 +187,24 @@ export default function Header() {
 
             <Box sx={{ flexGrow: 1 }} />
 
-            {/* <Collapse in={!isMobile} orientation="horizontal"> */}
-            <Box sx={{ display: "flex", gap: 1, marginX: 1 }}>
-              {/* Theme toggle */}
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mr: 1 }}>
               <ThemeToggle />
             </Box>
-            {/* </Collapse> */}
 
             {/* Auth buttons / User menu */}
             {isLogin && userProfile ? (
               <>
-                <IconButton onClick={handleUserMenuOpen} size="small">
-                  <UserAvatar userProfile={userProfile} size={32} />
-                </IconButton>
+                <Tooltip title={userProfile.nickname || "个人账户"}>
+                  <IconButton
+                    onClick={handleUserMenuOpen}
+                    size="small"
+                    aria-label="账户菜单"
+                    aria-haspopup="true"
+                    aria-expanded={Boolean(anchorEl)}
+                  >
+                    <UserAvatar userProfile={userProfile} size={32} />
+                  </IconButton>
+                </Tooltip>
                 <Menu
                   anchorEl={anchorEl}
                   open={Boolean(anchorEl)}
@@ -209,59 +213,35 @@ export default function Header() {
                   anchorOrigin={{ horizontal: "right", vertical: "bottom" }}
                   slotProps={{
                     paper: {
-                      elevation: 0,
                       sx: {
-                        overflow: "visible",
-                        filter: "drop-shadow(0px 2px 8px rgba(0,0,0,0.32))",
-                        mt: 1.5,
-                        "& .MuiAvatar-root": {
-                          width: 32,
-                          height: 32,
-                          ml: -0.5,
-                          mr: 1,
-                        },
-                        "&::before": {
-                          content: '""',
-                          display: "block",
-                          position: "absolute",
-                          top: 0,
-                          right: 14,
-                          width: 10,
-                          height: 10,
-                          bgcolor: "background.paper",
-                          transform: "translateY(-50%) rotate(45deg)",
-                          zIndex: 0,
-                        },
+                        mt: 1,
+                        minWidth: 240,
+                        maxWidth: 300,
                       },
                     },
                   }}
                 >
                   <Box
                     sx={{
-                      px: 5,
-                      width: "100%",
-                      height: "5rem",
+                      px: 2,
+                      py: 1.5,
                       display: "flex",
-                      justifyContent: "center",
                       alignItems: "center",
-                      gap: 1,
+                      gap: 1.5,
                     }}
                   >
-                    <UserAvatar
-                      userProfile={userProfile}
-                      size={48}
-                      sx={{
-                        width: "48px !important",
-                        height: "48px !important",
-                        mr: "0 !important",
-                      }}
-                    />
-                    <Box sx={{ display: "flex", flexDirection: "column" }}>
-                      <Typography>
-                        <b>{userProfile.nickname}</b>{" "}
-                        {userProfile.realname && `(${userProfile.realname})`}
+                    <UserAvatar userProfile={userProfile} size={40} />
+                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                      <Typography variant="subtitle2" noWrap>
+                        {userProfile.nickname}
+                        {userProfile.realname && ` (${userProfile.realname})`}
                       </Typography>
-                      <Typography variant="caption" color="textSecondary">
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        noWrap
+                        sx={{ display: "block" }}
+                      >
                         {userProfile.email}
                       </Typography>
                     </Box>
@@ -274,46 +254,77 @@ export default function Header() {
                     href={`/user/${userProfile.id}`}
                     onClick={handleUserMenuClose}
                   >
-                    <PersonIcon sx={{ mr: 1 }} fontSize="small" />
-                    个人主页
+                    <ListItemIcon>
+                      <PersonIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText>个人主页</ListItemText>
                   </MenuItem>
-                  {/* <MenuItem onClick={handleUserMenuClose}>
-                    <SettingsIcon sx={{ mr: 1 }} fontSize="small" />
-                    设置
-                  </MenuItem> */}
                   <MenuItem
-                    component={Link}
+                    component="a"
                     href="https://github.com/ShanghaitechGeekPie/coursebench_official/issues"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={handleUserMenuClose}
                   >
-                    <Feedback sx={{ mr: 1 }} fontSize="small" />
-                    反馈 (Github)
+                    <ListItemIcon>
+                      <FeedbackOutlinedIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText>反馈 (GitHub)</ListItemText>
                   </MenuItem>
                   <MenuItem onClick={handleLogout}>
-                    <LogoutIcon sx={{ mr: 1 }} fontSize="small" />
-                    退出登录
+                    <ListItemIcon>
+                      <LogoutIcon fontSize="small" />
+                    </ListItemIcon>
+                    <ListItemText>退出登录</ListItemText>
                   </MenuItem>
+
                   <Divider sx={{ my: 0.5 }} />
+
                   <Box
                     sx={{
-                      px: 5,
-                      width: "100%",
-                      height: "2rem",
+                      px: 2,
+                      py: 1,
                       display: "flex",
                       justifyContent: "center",
                       alignItems: "center",
                       gap: 1,
                     }}
                   >
-                    <Typography variant="caption">
-                      <Link href="/terms-of-service">用户协议</Link>
-                      <b>{" · "}</b>
-                      <Link href="/privacy-policy">隐私政策</Link>
+                    <MuiLink
+                      component={Link}
+                      href="/terms-of-service"
+                      variant="caption"
+                      color="text.secondary"
+                      underline="hover"
+                      onClick={handleUserMenuClose}
+                    >
+                      用户协议
+                    </MuiLink>
+                    <Typography variant="caption" color="text.secondary">
+                      ·
                     </Typography>
+                    <MuiLink
+                      component={Link}
+                      href="/privacy-policy"
+                      variant="caption"
+                      color="text.secondary"
+                      underline="hover"
+                      onClick={handleUserMenuClose}
+                    >
+                      隐私政策
+                    </MuiLink>
                   </Box>
                 </Menu>
               </>
             ) : (
               <Box sx={{ display: { xs: "none", sm: "flex" }, gap: 1 }}>
+                <Button
+                  variant="outlined"
+                  size="small"
+                  onClick={() => setRegisterOpen(true)}
+                >
+                  注册
+                </Button>
                 <Button
                   variant="contained"
                   disableElevation
@@ -322,61 +333,78 @@ export default function Header() {
                 >
                   登录
                 </Button>
-                <Button
-                  variant="outlined"
-                  size="small"
-                  onClick={() => setRegisterOpen(true)}
-                >
-                  注册
-                </Button>
               </Box>
             )}
           </Toolbar>
+        </Container>
 
-          <Collapse in={pathname === "/"}>
-            <Box className="flex w-full justify-center items-center mb-2 px-5">
-              {/* Search bar (desktop only on home page) */}
-              <TextField slotProps={{ input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <SearchIcon fontSize="small" />
-                    </InputAdornment>
-                  ),
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <Tooltip
-                        title={isRegexp ? "正则表达式已开启" : "开启正则搜索"}
-                      >
-                        <IconButton
-                          size="small"
-                          onClick={() =>
-                            searchDispatch({ type: "TOGGLE_REGEXP" })
-                          }
-                          color={isRegexp ? "primary" : "default"}
-                        >
-                          <RegexIcon fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
-                    </InputAdornment>
-                  ),
-                } }}
+        <Collapse in={pathname === "/"}>
+          <Container maxWidth="lg" sx={{ pb: 1.5, pt: 0.25 }}>
+            <Box sx={{ display: "flex", justifyContent: "center" }}>
+              <TextField
                 size="small"
+                fullWidth
+                sx={{ maxWidth: 680 }}
+                error={isInvalidRegex}
+                helperText={isInvalidRegex ? "正则表达式语法有误" : undefined}
                 placeholder={
-                  isRegexp ? "输入正则表达式" : "搜索课程，空格分隔关键词"
+                  isRegexp
+                    ? "输入正则表达式搜索课程名称、编号或类别"
+                    : "搜索课程名称、编号或类别，空格分隔关键词"
                 }
                 value={keys}
                 onChange={(e) =>
                   searchDispatch({ type: "SET_KEYS", payload: e.target.value })
                 }
-                
-                className="w-full max-w-2xl"
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <SearchIcon fontSize="small" color="action" />
+                      </InputAdornment>
+                    ),
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        {keys && (
+                          <Tooltip title="清空搜索">
+                            <IconButton
+                              size="small"
+                              aria-label="清空搜索"
+                              onClick={() =>
+                                searchDispatch({ type: "SET_KEYS", payload: "" })
+                              }
+                            >
+                              <ClearIcon fontSize="small" />
+                            </IconButton>
+                          </Tooltip>
+                        )}
+                        <Tooltip
+                          title={isRegexp ? "关闭正则搜索" : "开启正则搜索"}
+                        >
+                          <IconButton
+                            size="small"
+                            aria-label="切换正则表达式搜索"
+                            aria-pressed={isRegexp}
+                            onClick={() =>
+                              searchDispatch({ type: "TOGGLE_REGEXP" })
+                            }
+                            color={isRegexp ? "primary" : "default"}
+                            sx={{
+                              bgcolor: isRegexp ? "action.selected" : undefined,
+                            }}
+                          >
+                            <RegexIcon fontSize="small" />
+                          </IconButton>
+                        </Tooltip>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
               />
             </Box>
-          </Collapse>
-        </AppBar>
-      </ElevationScroll>
-
-      {/* <BackToTop ref={AppBarRef} /> */}
+          </Container>
+        </Collapse>
+      </AppBar>
 
       {/* Dialogs */}
       <LoginDialog
@@ -397,35 +425,57 @@ export default function Header() {
       />
 
       {/* Mobile drawer */}
-      <MobileDrawer
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-      >
-        <List>
-          {navLinks.map((link) => (
-            <ListItem key={link.href} disablePadding>
-              <ListItemButton
-                component={Link}
-                href={link.href}
-                selected={pathname === link.href}
-                onClick={() => setDrawerOpen(false)}
-              >
-                <ListItemText primary={link.label} />
-              </ListItemButton>
-            </ListItem>
-          ))}
+      <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)}>
+        <List sx={{ px: 1 }}>
+          {navLinks.map((link) => {
+            const Icon = link.icon;
+            const selected = pathname === link.href;
+            return (
+              <ListItem key={link.href} disablePadding sx={{ mb: 0.5 }}>
+                <ListItemButton
+                  component={Link}
+                  href={link.href}
+                  selected={selected}
+                  onClick={() => setDrawerOpen(false)}
+                  sx={{ borderRadius: 1 }}
+                >
+                  <ListItemIcon
+                    sx={{
+                      minWidth: 40,
+                      color: selected ? "primary.main" : undefined,
+                    }}
+                  >
+                    <Icon fontSize="small" />
+                  </ListItemIcon>
+                  <ListItemText
+                    primary={link.label}
+                    slotProps={{
+                      primary: {
+                        color: selected ? "primary" : "inherit",
+                        sx: { fontWeight: selected ? 600 : 400 },
+                      },
+                    }}
+                  />
+                </ListItemButton>
+              </ListItem>
+            );
+          })}
         </List>
         {(!isLogin || !userProfile) && (
           <>
             <Divider />
-            <List>
-              <ListItem disablePadding>
+            <List sx={{ px: 1 }}>
+              <ListItem disablePadding sx={{ mb: 0.5 }}>
                 <ListItemButton
                   onClick={() => {
                     setDrawerOpen(false);
                     setLoginOpen(true);
                   }}
+                  sx={{ borderRadius: 1 }}
                 >
+                  <ListItemIcon sx={{ minWidth: 40 }}>
+                    <LoginOutlinedIcon fontSize="small" />
+                  </ListItemIcon>
                   <ListItemText primary="登录" />
                 </ListItemButton>
               </ListItem>
@@ -435,7 +485,11 @@ export default function Header() {
                     setDrawerOpen(false);
                     setRegisterOpen(true);
                   }}
+                  sx={{ borderRadius: 1 }}
                 >
+                  <ListItemIcon sx={{ minWidth: 40 }}>
+                    <PersonAddOutlinedIcon fontSize="small" />
+                  </ListItemIcon>
                   <ListItemText primary="注册" />
                 </ListItemButton>
               </ListItem>

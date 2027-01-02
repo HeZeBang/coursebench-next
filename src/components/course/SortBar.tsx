@@ -9,6 +9,7 @@ import ToggleButton from "@mui/material/ToggleButton";
 import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import Checkbox from "@mui/material/Checkbox";
+import Tooltip from "@mui/material/Tooltip";
 import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
 
@@ -42,39 +43,45 @@ export default function SortBar({
     <Box
       sx={{
         display: "flex",
-        gap: 1,
-        alignItems: "center",
-        flexWrap: "wrap",
+        flexDirection: "column",
+        gap: 1.25,
       }}
     >
-      <FormControl size="small" sx={{ minWidth: 120 }}>
-        <InputLabel>排序方式</InputLabel>
-        <Select
-          value={sortKey}
-          label="排序方式"
-          onChange={(e) => onSortKeyChange(e.target.value as SortKey)}
-        >
-          {sortOptions.map((opt) => (
-            <MenuItem key={opt.value} value={opt.value}>
-              {opt.label}
-            </MenuItem>
-          ))}
-        </Select>
-      </FormControl>
+      <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+        <FormControl size="small" sx={{ flex: 1, minWidth: 112 }}>
+          <InputLabel>排序方式</InputLabel>
+          <Select
+            value={sortKey}
+            label="排序方式"
+            onChange={(e) => onSortKeyChange(e.target.value as SortKey)}
+          >
+            {sortOptions.map((opt) => (
+              <MenuItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
 
-      <ToggleButtonGroup
-        value={order}
-        exclusive
-        onChange={(_, val) => val && onOrderChange(val)}
-        size="small"
-      >
-        <ToggleButton value="desc">
-          <ArrowDownwardIcon fontSize="small" />
-        </ToggleButton>
-        <ToggleButton value="asc">
-          <ArrowUpwardIcon fontSize="small" />
-        </ToggleButton>
-      </ToggleButtonGroup>
+        <ToggleButtonGroup
+          value={order}
+          exclusive
+          onChange={(_, val) => val && onOrderChange(val)}
+          size="small"
+          aria-label="排序方向"
+        >
+          <Tooltip title="降序">
+            <ToggleButton value="desc" aria-label="降序">
+              <ArrowDownwardIcon fontSize="small" />
+            </ToggleButton>
+          </Tooltip>
+          <Tooltip title="升序">
+            <ToggleButton value="asc" aria-label="升序">
+              <ArrowUpwardIcon fontSize="small" />
+            </ToggleButton>
+          </Tooltip>
+        </ToggleButtonGroup>
+      </Box>
 
       <FormControlLabel
         control={
@@ -85,6 +92,7 @@ export default function SortBar({
           />
         }
         label="延后数据不足"
+        slotProps={{ typography: { variant: "body2" } }}
       />
     </Box>
   );

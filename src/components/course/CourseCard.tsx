@@ -7,62 +7,113 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
 import Box from "@mui/material/Box";
+import Divider from "@mui/material/Divider";
+import { useTheme } from "@mui/material/styles";
 
 import type { Course } from "@/types";
-import { getScoreInfo, getInstituteColor, getInstituteAbbr } from "@/constants";
-import { parseScore } from "@/utils";
-import { averageScore } from "@/utils/parseScore";
-import { Badge, CardMedia, Divider } from "@mui/material";
-import Rating from "@mui/material/Rating";
 import {
+  getScoreInfo,
+  getInstituteDisplayColor,
+  getInstituteAbbr,
+  getContrastTextColor,
   ENOUGH_DATA_THRESHOLD,
   getJudgeInfo,
   judgeItems,
-} from "@/constants/scores";
+} from "@/constants";
+import { parseScore, averageScore } from "@/utils";
 
 interface CourseCardProps {
   course: Course;
 }
 
 export default function CourseCard({ course }: CourseCardProps) {
+  const theme = useTheme();
   const avg = averageScore(course.score);
   const score = parseScore(avg, course.comment_num);
-  const scoreList = course.score.map((s) => parseScore(s, course.comment_num));
+  const hasEnoughData = course.comment_num >= ENOUGH_DATA_THRESHOLD;
   const { label: scoreLabel, color: scoreColor } = getScoreInfo(
     avg,
     course.comment_num,
   );
-  const instColor = getInstituteColor(course.institute);
+  const instColor = getInstituteDisplayColor(
+    course.institute,
+    theme.palette.mode,
+  );
+  const instTextColor = getContrastTextColor(instColor);
   const instAbbr = getInstituteAbbr(course.institute);
 
   return (
-    <Card variant="outlined" sx={{ height: "100%" }}>
-      <CardActionArea component={Link} href={`/course/${course.id}`}>
-        <CardMedia
-          component="span"
-          sx={{ px: 2, py: 1, backgroundColor: instColor }}
+    <Card
+      elevation={1}
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        transition: theme.transitions.create("box-shadow", {
+          duration: theme.transitions.duration.short,
+        }),
+        "&:hover": {
+          boxShadow: theme.shadows[4],
+        },
+      }}
+    >
+      <CardActionArea
+        component={Link}
+        href={`/course/${course.id}`}
+        sx={{
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "stretch",
+        }}
+      >
+        {/* Institute header strip */}
+        <Box
+          sx={{
+            px: 2,
+            py: 0.75,
+            backgroundColor: instColor,
+            color: instTextColor,
+            display: "flex",
+            gap: 1,
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
         >
-          <Box
+          <Typography
+            variant="caption"
             sx={{
-              display: "flex",
-              gap: 1,
-              alignItems: "center",
-              justifyContent: "space-between",
+              color: "inherit",
+              fontWeight: 500,
+              fontFamily: "var(--font-roboto-mono), monospace",
+              letterSpacing: "0.02em",
             }}
           >
-            <Typography variant="caption" sx={{ color: "#fff" }}>
-              {course.code}
-            </Typography>
-            <Typography variant="caption" sx={{ color: "#fff" }}>
-              {course.institute}
-            </Typography>
-          </Box>
-        </CardMedia>
-        <CardContent>
+            {course.code}
+          </Typography>
+          <Typography variant="caption" sx={{ color: "inherit", opacity: 0.92 }} noWrap>
+            {course.institute}
+          </Typography>
+        </Box>
+
+        <CardContent
+          sx={{
+            flexGrow: 1,
+            display: "flex",
+            flexDirection: "column",
+            pt: 1.5,
+            pb: "14px !important",
+          }}
+        >
           <Typography
             variant="h6"
             component="div"
-            sx={{ fontWeight: 800, mb: course.name_en ? 0.25 : 1.2 }}
+            sx={{
+              fontSize: "1.05rem",
+              fontWeight: 500,
+              lineHeight: 1.35,
+              mb: course.name_en ? 0.25 : 1.25,
+            }}
             noWrap
           >
             {course.name}
@@ -72,65 +123,65 @@ export default function CourseCard({ course }: CourseCardProps) {
               variant="caption"
               color="text.secondary"
               component="div"
-              sx={{ mb: 1 }}
+              sx={{ mb: 1.25 }}
               noWrap
             >
               {course.name_en}
             </Typography>
           )}
 
-          {/* Score badge */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", mb: 1 }}>
+          {/* Dimension badges + Overall score */}
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 1.5,
+              mb: 1.25,
+            }}
+          >
             <Box
               sx={{
                 display: "grid",
-                gap: 0.5,
+                gap: 0.75,
                 width: "100%",
-                gridTemplateColumns: "repeat(2, 1fr)",
-                minWidth: 56,
+                gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
               }}
             >
-              {scoreList.map((s, i) => (
-                <Box
-                  key={i}
-                  sx={{ display: "flex", alignItems: "first baseline", gap: 1 }}
-                >
-                  <Typography sx={{ fontWeight: 600 }}
-                    variant="caption"
-                    
-                    color="text.secondary"
+              {judgeItems.map((itemLabel, i) => {
+                const info = hasEnoughData
+                  ? getJudgeInfo(i, course.score[i])
+                  : { label: "数据不足", color: "#757575" };
+                return (
+                  <Box
+                    key={itemLabel}
+                    sx={{ display: "flex", alignItems: "center", gap: 0.75 }}
                   >
-                    {judgeItems[i]}
-                  </Typography>
-                  <Chip
-                    label={
-                      course.comment_num >= ENOUGH_DATA_THRESHOLD
-                        ? getJudgeInfo(i, course.score[i]).label
-                        : "数据不足"
-                    }
-                    variant="outlined"
-                    sx={{
-                      color: "white",
-                      borderColor:
-                        course.comment_num >= ENOUGH_DATA_THRESHOLD
-                          ? getJudgeInfo(i, course.score[i]).color
-                          : "#8c8c8c",
-                      backgroundColor:
-                        course.comment_num >= ENOUGH_DATA_THRESHOLD
-                          ? getJudgeInfo(i, course.score[i]).color
-                          : "#8c8c8c",
-                      fontSize: "0.65rem",
-                      height: "1rem",
-                      borderRadius: 0.8,
-                      "& .MuiChip-label": {
-                        px: 0.5,
-                      },
-                    }}
-                    size="small"
-                  />
-                </Box>
-              ))}
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ fontWeight: 500, whiteSpace: "nowrap" }}
+                    >
+                      {itemLabel}
+                    </Typography>
+                    <Chip
+                      label={info.label}
+                      size="small"
+                      sx={{
+                        backgroundColor: info.color,
+                        color: getContrastTextColor(info.color),
+                        fontSize: "0.68rem",
+                        height: 20,
+                        "& .MuiChip-label": {
+                          px: 0.75,
+                        },
+                      }}
+                    />
+                  </Box>
+                );
+              })}
             </Box>
+
             <Box
               sx={{
                 display: "flex",
@@ -138,36 +189,44 @@ export default function CourseCard({ course }: CourseCardProps) {
                 alignItems: "center",
                 justifyContent: "center",
                 minWidth: 56,
+                flexShrink: 0,
               }}
             >
               <Typography
-                
-                
-                sx={{ fontSize: 25, fontWeight: 700, color: scoreColor, lineHeight: 1 }}
+                sx={{
+                  fontSize: "1.65rem",
+                  fontWeight: 500,
+                  color: scoreColor,
+                  lineHeight: 1.1,
+                  fontVariantNumeric: "tabular-nums",
+                }}
               >
-                {course.comment_num >= ENOUGH_DATA_THRESHOLD
-                  ? score.toFixed(1)
-                  : "-"}
+                {hasEnoughData ? score.toFixed(1) : "—"}
               </Typography>
               <Typography
                 variant="caption"
-                sx={{ color: scoreColor, fontSize: "0.65rem" }}
+                sx={{
+                  color: hasEnoughData ? scoreColor : "text.secondary",
+                  fontSize: "0.68rem",
+                  fontWeight: 500,
+                  mt: 0.25,
+                }}
               >
                 {scoreLabel}
               </Typography>
             </Box>
           </Box>
 
-          <Divider orientation="horizontal" sx={{ my: 1 }} />
+          <Divider sx={{ mt: "auto", mb: 1.25 }} />
 
-          {/* Chips: institute, credit, comment count */}
-          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
+          {/* Metadata chips */}
+          <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
             <Chip
               label={instAbbr}
               size="small"
               sx={{
                 bgcolor: instColor,
-                color: "#fff",
+                color: instTextColor,
                 fontSize: "0.7rem",
                 height: 22,
               }}

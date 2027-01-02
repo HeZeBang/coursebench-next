@@ -6,16 +6,25 @@ import Typography from "@mui/material/Typography";
 import Avatar from "@mui/material/Avatar";
 import Chip from "@mui/material/Chip";
 import Box from "@mui/material/Box";
+import { useTheme } from "@mui/material/styles";
 
 import type { Teacher } from "@/types";
-import { getInstituteColor, getInstituteAbbr } from "@/constants";
+import {
+  getInstituteDisplayColor,
+  getContrastTextColor,
+} from "@/constants";
 
 interface TeacherProfileProps {
   teacher: Teacher;
 }
 
 export default function TeacherProfile({ teacher }: TeacherProfileProps) {
-  const instColor = getInstituteColor(teacher.institute);
+  const theme = useTheme();
+  const instColor = getInstituteDisplayColor(
+    teacher.institute,
+    theme.palette.mode,
+  );
+  const instTextColor = getContrastTextColor(instColor);
 
   return (
     <Card>
@@ -28,13 +37,13 @@ export default function TeacherProfile({ teacher }: TeacherProfileProps) {
             mb: 2,
             bgcolor: instColor,
             fontSize: "2rem",
-            color: "white",
+            color: instTextColor,
           }}
           src={teacher.photo}
         >
           {teacher.name.charAt(0)}
         </Avatar>
-        <Typography sx={{ fontWeight: 700 }} variant="h5" >
+        <Typography sx={{ fontWeight: 500 }} variant="h5">
           {teacher.name}
         </Typography>
         {teacher.job && (
@@ -48,7 +57,7 @@ export default function TeacherProfile({ teacher }: TeacherProfileProps) {
           <Chip
             label={teacher.institute}
             size="small"
-            sx={{ bgcolor: instColor, color: "#fff" }}
+            sx={{ bgcolor: instColor, color: instTextColor }}
           />
         </Box>
         {teacher.introduction && (

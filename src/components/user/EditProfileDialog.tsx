@@ -39,11 +39,13 @@ const GRADE_OPTIONS = [
   { value: 3, label: "博士" },
 ];
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 const YEAR_OPTIONS = [
   { value: 0, label: "暂不透露" },
   ...Array.from({ length: 50 }, (_, i) => ({
-    value: 2025 - i,
-    label: `${2025 - i} 级`,
+    value: CURRENT_YEAR - i,
+    label: `${CURRENT_YEAR - i} 级`,
   })),
 ];
 
@@ -221,7 +223,6 @@ export default function EditProfileDialog({
                   updatePasswordData({ oldPassword: e.target.value })
                 }
                 disabled={isLoading}
-                variant="standard"
                 required
                 autoComplete="current-password"
                 
@@ -253,7 +254,6 @@ export default function EditProfileDialog({
                   updatePasswordData({ newPassword: e.target.value })
                 }
                 disabled={isLoading}
-                variant="standard"
                 required
                 autoComplete="new-password"
                 helperText="密码长度至少8个字符，需包含大小写字母和数字"

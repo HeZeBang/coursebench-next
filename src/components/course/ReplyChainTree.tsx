@@ -3,7 +3,6 @@
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import Typography from "@mui/material/Typography";
-import Avatar from "@mui/material/Avatar";
 
 import type { ReplyTreeNode } from "@/types";
 import { unixToReadable, getUserDisplayName } from "@/utils";
@@ -20,15 +19,30 @@ export default function ReplyChainTree({
 }: ReplyChainTreeProps) {
   if (!nodes || nodes.length === 0) return null;
 
+  const isNested = depth > 0;
+
   return (
-    <Box sx={{ mt: 1 }}>
+    <Box
+      sx={{
+        mt: 1,
+        ...(isNested && {
+          ml: depth <= 3 ? 2 : 1,
+          pl: 1.5,
+          borderLeft: 2,
+          borderColor: "divider",
+        }),
+      }}
+    >
       {nodes.map((node) => (
         <Box key={node.reply.id} sx={{ mb: 1 }}>
           <Card variant="outlined" sx={{ p: 1.5 }}>
             <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1 }}>
-              <UserAvatar userProfile={node.reply.is_anonymous ? null : node.reply.user} size={28} />
+              <UserAvatar
+                userProfile={node.reply.is_anonymous ? null : node.reply.user}
+                size={28}
+              />
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: "bold" }} variant="caption" >
+                <Typography sx={{ fontWeight: 500 }} variant="caption">
                   {getUserDisplayName(node.reply.user, node.reply.is_anonymous)}
                   {node.reply.reply_to && (
                     <Typography
@@ -37,7 +51,11 @@ export default function ReplyChainTree({
                       color="text.secondary"
                       sx={{ ml: 0.5 }}
                     >
-                      回复 {getUserDisplayName(node.reply.reply_to.user, node.reply.reply_to.user?.is_anonymous)}
+                      回复{" "}
+                      {getUserDisplayName(
+                        node.reply.reply_to.user,
+                        node.reply.reply_to.user?.is_anonymous,
+                      )}
                     </Typography>
                   )}
                 </Typography>

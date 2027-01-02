@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Roboto, Roboto_Mono } from "next/font/google";
 import "./globals.css";
 
 import ThemeRegistry from "@/theme/ThemeRegistry";
@@ -11,14 +10,17 @@ import { SnackbarProvider } from "@/contexts/SnackbarContext";
 import { CourseFilterProvider } from "@/contexts/CourseFilterContext";
 import { Header, Footer, ProgressBar } from "@/components/layout";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const roboto = Roboto({
+  weight: ["300", "400", "500", "700"],
+  variable: "--font-roboto",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const robotoMono = Roboto_Mono({
+  variable: "--font-roboto-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -34,7 +36,7 @@ export default function RootLayout({
   return (
     <html lang="zh-CN">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-screen flex flex-col`}
+        className={`${roboto.variable} ${robotoMono.variable} antialiased min-h-screen flex flex-col`}
       >
         <ThemeRegistry>
           <SWRProvider>
@@ -42,8 +44,6 @@ export default function RootLayout({
               <SearchProvider>
                 <SnackbarProvider>
                   <CourseFilterProvider>
-                    {/* <Suspense fallback={null}> */}
-                    {/* </Suspense> */}
                     <ProgressBar />
                     <Header />
                     <main className="flex-1">{children}</main>

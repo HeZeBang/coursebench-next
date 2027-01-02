@@ -19,8 +19,11 @@ import EmptyState from "@/components/layout/EmptyState";
 import { useAuth } from "@/contexts/AuthContext";
 import { sortCmp } from "@/utils";
 import type { ApiResponse, Comment, SortOrder, CommentSortKey, UserProfile } from "@/types";
-import { Card, CardContent, Divider, Stack } from "@mui/material";
-import { RateReview, ThumbUp } from "@mui/icons-material";
+import { Card, CardContent, Divider, Stack, Tooltip } from "@mui/material";
+import RateReviewOutlinedIcon from "@mui/icons-material/RateReviewOutlined";
+import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
 
 const SORT_OPTIONS: { value: CommentSortKey; label: string }[] = [
   { value: "post_time", label: "发布时间" },
@@ -76,11 +79,13 @@ export default function UserDetailClient({
           <UserProfileCard user={user} />
           <Card sx={{ mt: 2 }}>
             <CardContent>
-              <Typography variant="h6">成就</Typography>
-              <Divider sx={{ my: 1 }} />
-              <Stack sx={{ my: 2 }} spacing={1.5}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 500 }}>
+                成就
+              </Typography>
+              <Divider sx={{ my: 1.25 }} />
+              <Stack spacing={1.5}>
                 <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                  <ThumbUp fontSize="small" />
+                  <ThumbUpOutlinedIcon fontSize="small" color="action" />
                   <Typography variant="body2">
                     获得{" "}
                     {comments
@@ -91,13 +96,9 @@ export default function UserDetailClient({
                 </Box>
 
                 <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                  <RateReview fontSize="small" />
+                  <RateReviewOutlinedIcon fontSize="small" color="action" />
                   <Typography variant="body2">
-                    发表
-                    {" "}
-                    {comments.length}
-                    {" "}
-                    篇评价
+                    发表 {comments.length} 篇评价
                   </Typography>
                 </Box>
               </Stack>
@@ -139,9 +140,18 @@ export default function UserDetailClient({
                 exclusive
                 onChange={(_, v) => v && setOrder(v)}
                 size="small"
+                aria-label="排序方向"
               >
-                <ToggleButton value="desc">降序</ToggleButton>
-                <ToggleButton value="asc">升序</ToggleButton>
+                <Tooltip title="降序">
+                  <ToggleButton value="desc" aria-label="降序">
+                    <ArrowDownwardIcon fontSize="small" />
+                  </ToggleButton>
+                </Tooltip>
+                <Tooltip title="升序">
+                  <ToggleButton value="asc" aria-label="升序">
+                    <ArrowUpwardIcon fontSize="small" />
+                  </ToggleButton>
+                </Tooltip>
               </ToggleButtonGroup>
             </Box>
           </Box>

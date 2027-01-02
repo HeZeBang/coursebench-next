@@ -19,9 +19,19 @@ import { EmptyState } from "@/components/layout";
 import { averageScore } from "@/utils/parseScore";
 import type { ApiResponse, Course, SortKey, SortOrder } from "@/types";
 import { ENOUGH_DATA_THRESHOLD } from "@/constants/scores";
-import { Card, CardActions, CardContent, Collapse, Divider, IconButton, IconButtonProps, styled } from "@mui/material";
+import {
+  Card,
+  CardActions,
+  CardContent,
+  Collapse,
+  Divider,
+  IconButton,
+  type IconButtonProps,
+  Tooltip,
+  styled,
+} from "@mui/material";
 import { instituteNames } from "@/constants";
-import { ExpandMoreSharp } from "@mui/icons-material";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 const ITEMS_PER_PAGE = 12;
 
@@ -195,9 +205,9 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
       <Grid container spacing={3}>
         {/* Sidebar */}
         <Grid size={{ xs: 12, md: 3 }}>
-          <Card sx={{ position: "sticky", top: "130px" }}>
-            <CardContent>
-              <Typography variant="h6" sx={{ mb: 2 }}>
+          <Card sx={{ position: { md: "sticky" }, top: { md: 136 } }}>
+            <CardContent sx={{ pb: 1.5 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 2 }}>
                 排序和筛选
               </Typography>
 
@@ -220,10 +230,17 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
               />
             </CardContent>
 
-            <Divider variant="middle" />
+            <Divider />
 
             <Collapse in={collapsed} timeout="auto" unmountOnExit>
-              <CardContent>
+              <CardContent sx={{ pt: 1.5, pb: 1 }}>
+                <Typography
+                  variant="subtitle2"
+                  color="text.secondary"
+                  sx={{ mb: 1 }}
+                >
+                  学院筛选 ({selected.length}/{instituteNames.length})
+                </Typography>
                 <InstituteFilter
                   courses={courses}
                   selected={selected}
@@ -233,22 +250,26 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
                 />
               </CardContent>
             </Collapse>
-            <CardActions sx={{ mx: 1 }}>
+
+            <CardActions sx={{ px: 2, py: 1 }}>
               <Typography
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: "block", width: "100%" }}
+                sx={{ flex: 1 }}
               >
                 共 {filteredCourses.length} 门课程
               </Typography>
-              <ExpandMore
-                expand={collapsed}
-                onClick={() => setCollapsed((prev) => !prev)}
-                aria-expanded={collapsed}
-                aria-label="show more"
-              >
-                <ExpandMoreSharp />
-              </ExpandMore>
+              <Tooltip title={collapsed ? "收起学院筛选" : "展开学院筛选"}>
+                <ExpandMore
+                  expand={collapsed}
+                  size="small"
+                  onClick={() => setCollapsed((prev) => !prev)}
+                  aria-expanded={collapsed}
+                  aria-label={collapsed ? "收起学院筛选" : "展开学院筛选"}
+                >
+                  <ExpandMoreIcon fontSize="small" />
+                </ExpandMore>
+              </Tooltip>
             </CardActions>
           </Card>
         </Grid>
@@ -256,7 +277,10 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
         {/* Main content */}
         <Grid size={{ xs: 12, md: 9 }}>
           {pagedCourses.length === 0 ? (
-            <EmptyState message="没有找到匹配的课程" />
+            <EmptyState
+              title="没有找到匹配的课程"
+              message="尝试调整搜索关键词或学院筛选条件"
+            />
           ) : (
             <>
               <Grid container spacing={2}>
@@ -272,11 +296,11 @@ export default function HomeClient({ initialCourses }: HomeClientProps) {
                   <Pagination
                     count={totalPages}
                     page={page}
-                    onChange={(_, p) =>
-                      dispatch({ type: "SET_PAGE", payload: p })
-                    }
+                    onChange={(_, p) => {
+                      dispatch({ type: "SET_PAGE", payload: p });
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
                     color="primary"
-                    shape="rounded"
                   />
                 </Box>
               )}

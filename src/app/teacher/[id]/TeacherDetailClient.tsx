@@ -10,14 +10,13 @@ import CardContent from "@mui/material/CardContent";
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import FormGroup from "@mui/material/FormGroup";
+import { useTheme } from "@mui/material/styles";
 import useSWR from "swr";
 
 import { fetcher } from "@/lib/fetcher";
 import { TeacherProfile, TeacherCourseCard } from "@/components/teacher";
 import EmptyState from "@/components/layout/EmptyState";
-import {
-  getInstituteColor,
-} from "@/constants";
+import { getInstituteDisplayColor } from "@/constants";
 import type { ApiResponse, Teacher } from "@/types";
 
 interface TeacherDetailClientProps {
@@ -29,6 +28,7 @@ export default function TeacherDetailClient({
   teacherId,
   initialTeacher,
 }: TeacherDetailClientProps) {
+  const theme = useTheme();
   const { data } = useSWR<ApiResponse<Teacher>>(
     `/v1/teacher/${teacherId}`,
     fetcher,
@@ -61,7 +61,10 @@ export default function TeacherDetailClient({
 
   if (!teacher) return null;
 
-  const instColor = getInstituteColor(teacher.institute);
+  const instColor = getInstituteDisplayColor(
+    teacher.institute,
+    theme.palette.mode,
+  );
 
   return (
     <>
@@ -69,6 +72,8 @@ export default function TeacherDetailClient({
         sx={{
           height: 120,
           bgcolor: instColor,
+          backgroundImage:
+            "linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.16) 100%)",
         }}
       />
 
@@ -79,38 +84,44 @@ export default function TeacherDetailClient({
 
             <Card sx={{ mt: 2 }}>
               <CardContent>
-                <Typography sx={{ fontWeight: 600 }} variant="subtitle2"  gutterBottom>
+                <Typography sx={{ fontWeight: 500 }} variant="subtitle2" gutterBottom>
                   开课统计 ({courses.length})
                 </Typography>
                 <FormGroup>
                   {Array.from(instituteStats.entries())
                     .sort((a, b) => b[1] - a[1])
-                    .map(([inst, count]) => (
-                      <FormControlLabel
-                        key={inst}
-                        control={
-                          <Checkbox
-                            size="small"
-                            checked={
-                              selectedInstitutes.length === 0 ||
-                              selectedInstitutes.includes(inst)
-                            }
-                            onChange={() => handleInstituteToggle(inst)}
-                            sx={{
-                              color: getInstituteColor(inst),
-                              "&.Mui-checked": {
-                                color: getInstituteColor(inst),
-                              },
-                            }}
-                          />
-                        }
-                        label={
-                          <Typography variant="body2">
-                            {inst} ({count})
-                          </Typography>
-                        }
-                      />
-                    ))}
+                    .map(([inst, count]) => {
+                      const color = getInstituteDisplayColor(
+                        inst,
+                        theme.palette.mode,
+                      );
+                      return (
+                        <FormControlLabel
+                          key={inst}
+                          control={
+                            <Checkbox
+                              size="small"
+                              checked={
+                                selectedInstitutes.length === 0 ||
+                                selectedInstitutes.includes(inst)
+                              }
+                              onChange={() => handleInstituteToggle(inst)}
+                              sx={{
+                                color,
+                                "&.Mui-checked": {
+                                  color,
+                                },
+                              }}
+                            />
+                          }
+                          label={
+                            <Typography variant="body2">
+                              {inst} ({count})
+                            </Typography>
+                          }
+                        />
+                      );
+                    })}
                 </FormGroup>
               </CardContent>
             </Card>

@@ -1,20 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import Drawer from "@mui/material/Drawer";
-import List from "@mui/material/List";
-import ListItem from "@mui/material/ListItem";
-import ListItemButton from "@mui/material/ListItemButton";
-import ListItemText from "@mui/material/ListItemText";
 import Divider from "@mui/material/Divider";
 import Box from "@mui/material/Box";
 import Logo from "../Logo";
-
-interface NavLink {
-  label: string;
-  href: string;
-}
 
 interface MobileDrawerProps {
   open: boolean;
@@ -27,12 +16,12 @@ export default function MobileDrawer({
   onClose,
   children,
 }: MobileDrawerProps) {
-  const pathname = usePathname();
-
   return (
     <Drawer anchor="left" open={open} onClose={onClose}>
-      <Box sx={{ width: 260, pt: 2 }}>
-        <Logo  sx={{ width: 120, mx: 2 }} />
+      <Box sx={{ width: 260, display: "flex", flexDirection: "column" }}>
+        <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center" }}>
+          <Logo size={40} sx={{ width: 120 }} />
+        </Box>
         <Divider />
         {children}
       </Box>

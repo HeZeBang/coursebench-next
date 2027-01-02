@@ -1,52 +1,49 @@
 "use client";
 
+import { useState, useCallback } from "react";
+import Link from "next/link";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
+import CardActions from "@mui/material/CardActions";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Collapse from "@mui/material/Collapse";
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
+import ButtonBase from "@mui/material/ButtonBase";
+import Divider from "@mui/material/Divider";
+import IconButton from "@mui/material/IconButton";
+import MuiLink from "@mui/material/Link";
+import Tooltip from "@mui/material/Tooltip";
 import ThumbUpIcon from "@mui/icons-material/ThumbUp";
-import Link from "next/link";
+import ThumbUpAltOutlined from "@mui/icons-material/ThumbUpAltOutlined";
+import ThumbDown from "@mui/icons-material/ThumbDown";
+import ThumbDownAltOutlined from "@mui/icons-material/ThumbDownAltOutlined";
+import ChatBubbleOutlined from "@mui/icons-material/ChatBubbleOutlined";
+import AccessTime from "@mui/icons-material/AccessTime";
+import RateReviewOutlined from "@mui/icons-material/RateReviewOutlined";
+import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
+import Share from "@mui/icons-material/Share";
+import Update from "@mui/icons-material/Update";
 
-import { useState, useCallback } from "react";
-
-import type { Comment, UserProfile } from "@/types";
+import type { Comment } from "@/types";
 import {
   gradingInfo,
   judgeItems,
-  gradingEmojis,
-  gradeItems,
+  getContrastTextColor,
 } from "@/constants";
-import { unixToReadable, getUserDisplayName, timeAgo } from "@/utils";
+import { judgeToKey } from "@/constants/scores";
+import { gradeEnum } from "@/constants/info";
+import { getUserDisplayName, timeAgo, unixToReadable } from "@/utils";
+import { semesterToReadable } from "@/utils/formatTime";
 import api from "@/lib/api";
 import { useSnackbar } from "@/contexts/SnackbarContext";
 import { useAuth } from "@/contexts/AuthContext";
-import SmartMarkdown from "@/components/mdx/SmartMarkdown";
-import {
-  AccessTime,
-  Chat,
-  ChatBubble,
-  ChatBubbleOutlined,
-  RateReviewOutlined,
-  SchoolOutlined,
-  Share,
-  SubtitlesOutlined,
-  ThumbDown,
-  ThumbDownAltOutlined,
-  ThumbUpAltOutlined,
-  Update,
-} from "@mui/icons-material";
-import { Alert, Button, ButtonBase, Divider, IconButton, Link as MuiLink } from "@mui/material";
-import { judgeToKey } from "@/constants/scores";
-import UserAvatar from "../user/UserAvatar";
-import { userAgent } from "next/server";
-import { gradeEnum, termEnum } from "@/constants/info";
-import { semesterToReadable } from "@/utils/formatTime";
-import { useRouter } from "next/navigation";
-import ReplyPreview from "./ReplyPreview";
 import { useLazyReplies } from "@/hooks";
-import { default as NextLink } from "next/link";
+import SmartMarkdown from "@/components/mdx/SmartMarkdown";
+import UserAvatar from "../user/UserAvatar";
+import ReplyPreview from "./ReplyPreview";
 
 interface CommentCardProps {
   comment: Comment;
@@ -65,8 +62,6 @@ export default function CommentCard({ comment }: CommentCardProps) {
     isLoading: isCommentLoading,
   } = useLazyReplies(comment.id, "hottest", false);
 
-  const router = useRouter();
-
   const handleLike = useCallback(
     async (status: number) => {
       if (!isLogin) {
@@ -74,7 +69,6 @@ export default function CommentCard({ comment }: CommentCardProps) {
         return;
       }
 
-      // 计算新状态：如果点击的是当前状态，则取消（变为0）
       const newStatus = likeStatus === status ? 0 : status;
 
       try {
@@ -83,66 +77,65 @@ export default function CommentCard({ comment }: CommentCardProps) {
           status: newStatus,
         });
 
-        // 计算点赞数变化
         let countChange = 0;
-        if (likeStatus === 1) {
-          // 之前是赞状态，现在取消了，减1
-          countChange = -1;
-        }
-        if (newStatus === 1) {
-          // 现在变为赞状态，加1
-          countChange = 1;
-        }
+        if (likeStatus === 1) countChange = -1;
+        if (newStatus === 1) countChange = 1;
 
         setLikeStatus(newStatus);
         setLikeCount((c) => c + countChange);
       } catch (err: unknown) {
         const msg =
-        (err as { response?: { data?: { msg?: string } } })?.response?.data
-          ?.msg ?? "操作失败";
+          (err as { response?: { data?: { msg?: string } } })?.response?.data
+            ?.msg ?? "操作失败";
         showSnackbar(msg, "error");
       }
     },
     [comment.id, likeStatus, isLogin, showSnackbar],
   );
 
-  // Display name
-  const displayName = getUserDisplayName(
-    comment.user,
-    comment.is_anonymous,
-  );
+  const displayName = getUserDisplayName(comment.user, comment.is_anonymous);
+  const userMeta = [
+    comment.user?.year ? `${comment.user.year} 级` : null,
+    comment.user?.grade ? gradeEnum[comment.user.grade] : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
-  // Score chips
   const scoreChips = comment.score?.map((s, i) => {
     const idx = Math.round(s) - 1;
-    const color = gradingInfo.color[idx] ?? "#B0B0B0";
-    const emoji = gradingInfo[judgeToKey[judgeItems[i]]][idx] ?? "";
+    const color = gradingInfo.color[idx] ?? "#757575";
+    const label = gradingInfo[judgeToKey[judgeItems[i]]][idx] ?? "";
     return (
       <Box
         key={judgeItems[i]}
-        sx={{ display: "flex", mr: 1, alignItems: "baseline" }}
+        sx={{ display: "flex", alignItems: "center", gap: 0.5, mr: 1 }}
       >
-        <Typography variant="caption" color="textSecondary" sx={{ mr: 0.5 }}>
+        <Typography variant="caption" color="text.secondary">
           {judgeItems[i]}
         </Typography>
         <Chip
-          label={`${emoji}`}
+          label={label}
           size="small"
-          sx={{ bgcolor: color, color: "#fff", fontSize: "0.7rem", height: 15 }}
+          sx={{
+            bgcolor: color,
+            color: getContrastTextColor(color),
+            fontSize: "0.7rem",
+            height: 20,
+            "& .MuiChip-label": { px: 0.75 },
+          }}
         />
       </Box>
     );
   });
 
-  // Covered comment
   if (comment.is_covered) {
     return (
-      <Card variant="outlined" sx={{ mb: 2 }}>
+      <Card sx={{ mb: 2 }}>
         <CardContent>
           <Alert severity="error">
             由于违反
             <MuiLink
-              component={NextLink}
+              component={Link}
               href="/terms-of-service"
               sx={{ cursor: "pointer" }}
             >
@@ -155,9 +148,12 @@ export default function CommentCard({ comment }: CommentCardProps) {
     );
   }
 
+  const isEdited =
+    comment.update_time && comment.update_time !== comment.post_time;
+
   return (
-    <Card ref={cardRef} id={`comment-${comment.id}`} variant="outlined" sx={{ mb: 2 }}>
-      <CardContent>
+    <Card ref={cardRef} id={`comment-${comment.id}`} sx={{ mb: 2 }}>
+      <CardContent sx={{ pb: 1.5 }}>
         {/* Header */}
         <Box
           sx={{
@@ -165,52 +161,48 @@ export default function CommentCard({ comment }: CommentCardProps) {
             flexWrap: "wrap",
             justifyContent: "space-between",
             alignItems: "center",
-            mb: 1,
+            gap: 1,
+            mb: 1.5,
           }}
         >
-          <Box
-            sx={{
-              display: "flex",
-              gap: 1,
-              alignItems: "center",
-            }}
-          >
-            <ButtonBase
-              component={Link}
-              href={comment.user ? `/user/${comment.user.id}` : "#"}
-            >
-              <UserAvatar
-                userProfile={comment.user}
-                size={40}
-                sx={{ borderRadius: 1 }}
-              />
-            </ButtonBase>
-            <Box
-              sx={{
-                display: "flex",
-                flexDirection: "column",
-                gap: 0.1,
-              }}
-            >
-              <Typography sx={{ fontWeight: 800 }}  color="textSecondary">
-                {comment.user ? (
-                  <ButtonBase
+          <Box sx={{ display: "flex", gap: 1.25, alignItems: "center" }}>
+            {comment.user && !comment.is_anonymous ? (
+              <ButtonBase
+                component={Link}
+                href={`/user/${comment.user.id}`}
+                sx={{ borderRadius: "50%" }}
+              >
+                <UserAvatar userProfile={comment.user} size={40} />
+              </ButtonBase>
+            ) : (
+              <UserAvatar userProfile={null} size={40} />
+            )}
+
+            <Box sx={{ display: "flex", flexDirection: "column" }}>
+              <Typography
+                variant="subtitle2"
+                color="text.primary"
+                sx={{ fontWeight: 500, lineHeight: 1.3 }}
+              >
+                {comment.user && !comment.is_anonymous ? (
+                  <MuiLink
                     component={Link}
                     href={`/user/${comment.user.id}`}
-                    sx={{ mx: -0.5, px: 0.5, borderRadius: 0.5 }}
+                    color="inherit"
+                    underline="hover"
                   >
                     {displayName}
-                  </ButtonBase>
+                  </MuiLink>
                 ) : (
                   displayName
                 )}
               </Typography>
 
-              <Typography variant="caption" color="textSecondary">
-                {(comment.user?.year || 0 !== 0) && `${comment.user?.year} 级`}
-                {(comment.user?.grade || 0 !== 0) &&
-                  gradeEnum[comment.user?.grade || 0]}
-              </Typography>
+              {userMeta && (
+                <Typography variant="caption" color="text.secondary">
+                  {userMeta}
+                </Typography>
+              )}
             </Box>
           </Box>
 
@@ -218,92 +210,106 @@ export default function CommentCard({ comment }: CommentCardProps) {
             sx={{
               display: "flex",
               flexDirection: "column",
-              flexGrow: "1",
-              alignItems: "end",
-              gap: 0.1,
+              alignItems: "flex-end",
+              gap: 0.25,
             }}
           >
-            <Box sx={{ display: "flex", alignItems: "center" }}>
-              <Update sx={{ height: 14, mt: 0.1 }} />
-              <Typography variant="caption" color="textSecondary">
-                {timeAgo(comment.update_time)}
-              </Typography>
-            </Box>
-            <Box sx={{ display: "flex", alignItems: "center" }}>
-              <RateReviewOutlined sx={{ height: 14, mt: 0.1 }} />
-              <Typography variant="caption" color="textSecondary">
-                {timeAgo(comment.post_time)}
-              </Typography>
-            </Box>
+            <Tooltip title={`发布于 ${unixToReadable(comment.post_time)}`}>
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  color: "text.secondary",
+                }}
+              >
+                <RateReviewOutlined sx={{ fontSize: 14 }} />
+                <Typography variant="caption" color="text.secondary">
+                  {timeAgo(comment.post_time)}
+                </Typography>
+              </Box>
+            </Tooltip>
+            {isEdited && (
+              <Tooltip title={`最后编辑于 ${unixToReadable(comment.update_time)}`}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.5,
+                    color: "text.secondary",
+                  }}
+                >
+                  <Update sx={{ fontSize: 14 }} />
+                  <Typography variant="caption" color="text.secondary">
+                    {timeAgo(comment.update_time)}
+                  </Typography>
+                </Box>
+              </Tooltip>
+            )}
           </Box>
         </Box>
 
         {/* Content */}
-        <Collapse in={expanded} sx={{ mt: 2 }}>
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              mb: 1,
-            }}
-          >
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-              <Typography sx={{ fontWeight: 600 }} variant="h5" >
-                <SubtitlesOutlined
-                  sx={{ mr: 1, display: "inline-block", mb: 0.5 }}
-                />
-                {comment.title || "无标题"}
-              </Typography>
+        <Collapse in={expanded}>
+          <Box sx={{ mb: 1.5 }}>
+            <Typography
+              variant="h6"
+              sx={{ fontSize: "1.1rem", fontWeight: 500, mb: 0.75 }}
+            >
+              {comment.title || "无标题"}
+            </Typography>
 
-              <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-                {comment.semester && (
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      flexWrap: "wrap",
-                    }}
-                  >
-                    <AccessTime
-                      sx={{ height: 16, width: 16, mt: 0.2, mr: 0.5 }}
-                    />
-                    <Typography variant="body2" color="textSecondary">
-                      {semesterToReadable(comment.semester)}
-                    </Typography>
-                  </Box>
-                )}
+            <Box sx={{ display: "flex", gap: 2, flexWrap: "wrap", mb: 1 }}>
+              {comment.semester > 0 && (
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.5,
+                    color: "text.secondary",
+                  }}
+                >
+                  <AccessTime sx={{ fontSize: 15 }} />
+                  <Typography variant="caption" color="text.secondary">
+                    {semesterToReadable(comment.semester)}
+                  </Typography>
+                </Box>
+              )}
 
-                {comment.group.teachers.length > 0 && (
-                  <Box sx={{ display: "flex", alignItems: "center" }}>
-                    <SchoolOutlined
-                      sx={{ height: 16, width: 16, mt: 0.2, mr: 0.5 }}
-                    />
-                    <Typography variant="body2" color="textSecondary">
-                      {comment.group.teachers.map((e) => e.name).join(" ")}
-                    </Typography>
-                  </Box>
-                )}
-              </Box>
+              {comment.group.teachers.length > 0 && (
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.5,
+                    color: "text.secondary",
+                  }}
+                >
+                  <SchoolOutlined sx={{ fontSize: 15 }} />
+                  <Typography variant="caption" color="text.secondary">
+                    {comment.group.teachers.map((e) => e.name).join("、")}
+                  </Typography>
+                </Box>
+              )}
             </Box>
+
+            {/* Score chips */}
+            {scoreChips && scoreChips.length > 0 && (
+              <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", mb: 1.5 }}>
+                {scoreChips}
+              </Box>
+            )}
           </Box>
 
-          {/* Score chips */}
-          {scoreChips && scoreChips.length > 0 && (
-            <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap", mb: 1 }}>
-              {scoreChips}
-            </Box>
-          )}
-
-          {/* Content */}
+          {/* Markdown body */}
           {comment.content && <SmartMarkdown content={comment.content} />}
         </Collapse>
 
         {comment.is_fold && (
-          <Alert sx={{ mb: 2 }} severity="warning">
+          <Alert sx={{ mt: 1 }} severity="warning">
             此评论可能包含违反
             <MuiLink
-              component={NextLink}
+              component={Link}
               href="/terms-of-service"
               sx={{ cursor: "pointer" }}
             >
@@ -311,89 +317,17 @@ export default function CommentCard({ comment }: CommentCardProps) {
             </MuiLink>
             的内容而被折叠，
             <MuiLink
+              component="button"
               variant="body2"
               onClick={() => setExpanded(!expanded)}
-              sx={{ cursor: "pointer" }}
+              sx={{ cursor: "pointer", verticalAlign: "baseline" }}
             >
               点击{expanded ? "收起" : "展开"}
             </MuiLink>
           </Alert>
         )}
 
-        <Divider sx={{ mx: -2 }} />
-
-        {/* Actions */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: 1,
-            mt: 1.5,
-            pt: 1,
-            flexWrap: "wrap",
-          }}
-        >
-          <Button
-            variant={likeStatus === 1 ? "contained" : "outlined"}
-            onClick={() => {
-              handleLike(1);
-            }}
-            startIcon={
-              likeStatus === 1 ? <ThumbUpIcon /> : <ThumbUpAltOutlined />
-            }
-            size="small"
-            disabled={!isLogin || userProfile?.id === comment.user?.id}
-            disableElevation
-          >
-            赞同 {likeCount}
-          </Button>
-          <Button
-            variant={likeStatus === 2 ? "contained" : "outlined"}
-            onClick={() => {
-              handleLike(2);
-            }}
-            startIcon={
-              likeStatus === 2 ? <ThumbDown /> : <ThumbDownAltOutlined />
-            }
-            size="small"
-            disabled={!isLogin || userProfile?.id === comment.user?.id}
-            disableElevation
-          >
-            反对
-          </Button>
-
-          {/* Reply button + count */}
-          <Button
-            variant="text"
-            size="small"
-            startIcon={<ChatBubbleOutlined />}
-            onClick={() => setCommentOpen(true)}
-            disableElevation
-            sx={{ textTransform: "none" }}
-            loading={isCommentLoading}
-          >
-            {commentData?.data.total_count ?? ""}
-          </Button>
-
-          <IconButton
-            aria-label="share"
-            size="small"
-            onClick={() => {
-              // clipboard copy url
-              navigator.clipboard.
-                writeText(`${window.location.origin}/course/${comment.course.id}#comment-${comment.id}`)
-                .then(() => {
-                  showSnackbar("评论链接已复制到剪贴板", "success");
-                }).catch(() => {
-                  showSnackbar("复制链接失败，请手动复制", "error");
-                });
-            }}
-          >
-            <Share fontSize="small" sx={{ color: "primary.main" }} />
-          </IconButton>
-        </Box>
-
-        {/* Reply preview: button + featured replies */}
+        {/* Reply preview */}
         <ReplyPreview
           commentId={comment.id}
           data={commentData}
@@ -402,6 +336,69 @@ export default function CommentCard({ comment }: CommentCardProps) {
           setDialogOpen={setCommentOpen}
         />
       </CardContent>
+
+      <Divider />
+
+      {/* Actions */}
+      <CardActions sx={{ px: 2, py: 1, gap: 0.5, flexWrap: "wrap" }}>
+        <Button
+          variant={likeStatus === 1 ? "contained" : "outlined"}
+          onClick={() => handleLike(1)}
+          startIcon={
+            likeStatus === 1 ? <ThumbUpIcon /> : <ThumbUpAltOutlined />
+          }
+          size="small"
+          disabled={!isLogin || userProfile?.id === comment.user?.id}
+          disableElevation
+        >
+          赞同 {likeCount}
+        </Button>
+        <Button
+          variant={likeStatus === 2 ? "contained" : "outlined"}
+          onClick={() => handleLike(2)}
+          startIcon={
+            likeStatus === 2 ? <ThumbDown /> : <ThumbDownAltOutlined />
+          }
+          size="small"
+          disabled={!isLogin || userProfile?.id === comment.user?.id}
+          disableElevation
+        >
+          反对
+        </Button>
+
+        <Button
+          variant="text"
+          size="small"
+          startIcon={<ChatBubbleOutlined />}
+          onClick={() => setCommentOpen(true)}
+          loading={isCommentLoading}
+        >
+          回复{commentData?.data.total_count ? ` (${commentData.data.total_count})` : ""}
+        </Button>
+
+        <Box sx={{ flexGrow: 1 }} />
+
+        <Tooltip title="复制评论链接">
+          <IconButton
+            aria-label="复制评论链接"
+            size="small"
+            onClick={() => {
+              navigator.clipboard
+                .writeText(
+                  `${window.location.origin}/course/${comment.course.id}#comment-${comment.id}`,
+                )
+                .then(() => {
+                  showSnackbar("评论链接已复制到剪贴板", "success");
+                })
+                .catch(() => {
+                  showSnackbar("复制链接失败，请手动复制", "error");
+                });
+            }}
+          >
+            <Share fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </CardActions>
     </Card>
   );
 }

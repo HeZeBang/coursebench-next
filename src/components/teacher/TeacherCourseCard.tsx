@@ -7,138 +7,199 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import Chip from "@mui/material/Chip";
 import Box from "@mui/material/Box";
+import Divider from "@mui/material/Divider";
+import Rating from "@mui/material/Rating";
+import { useTheme } from "@mui/material/styles";
 
 import type { Course } from "@/types";
 import {
   getScoreInfo,
-  getInstituteColor,
+  getInstituteDisplayColor,
   getInstituteAbbr,
+  getContrastTextColor,
   ENOUGH_DATA_THRESHOLD,
   judgeItems,
   getJudgeInfo,
 } from "@/constants";
-import { parseScore } from "@/utils";
-import { averageScore } from "@/utils/parseScore";
-import { Rating } from "@mui/material";
+import { parseScore, averageScore } from "@/utils";
 
 interface TeacherCourseCardProps {
   course: Course;
 }
 
 export default function TeacherCourseCard({ course }: TeacherCourseCardProps) {
+  const theme = useTheme();
   const avg = averageScore(course.score);
   const score = parseScore(avg, course.comment_num);
+  const hasEnoughData = course.comment_num >= ENOUGH_DATA_THRESHOLD;
   const { label: scoreLabel, color: scoreColor } = getScoreInfo(
     avg,
     course.comment_num,
   );
+  const instColor = getInstituteDisplayColor(
+    course.institute,
+    theme.palette.mode,
+  );
+  const instTextColor = getContrastTextColor(instColor);
 
   return (
-    <Card variant="outlined">
-      <CardActionArea component={Link} href={`/course/${course.id}`}>
-        <CardContent>
+    <Card
+      elevation={1}
+      sx={{
+        height: "100%",
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+        transition: theme.transitions.create("box-shadow", {
+          duration: theme.transitions.duration.short,
+        }),
+        "&:hover": {
+          boxShadow: theme.shadows[4],
+        },
+      }}
+    >
+      <CardActionArea
+        component={Link}
+        href={`/course/${course.id}`}
+        sx={{
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "stretch",
+        }}
+      >
+        <Box sx={{ height: 4, bgcolor: instColor }} />
+
+        <CardContent
+          sx={{
+            flexGrow: 1,
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
           <Box
             sx={{
-              maxWidth: "100%",
               display: "flex",
               justifyContent: "space-between",
+              alignItems: "flex-start",
+              gap: 1,
             }}
           >
-            <Box>
-              <Typography sx={{ fontWeight: 600 }} variant="subtitle1" >
+            <Box sx={{ minWidth: 0, flex: 1 }}>
+              <Typography
+                variant="subtitle1"
+                sx={{ fontWeight: 500, lineHeight: 1.35 }}
+                noWrap
+              >
                 {course.name}
               </Typography>
-              <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                <Typography variant="caption" color="text.secondary">
+              <Box sx={{ display: "flex", gap: 0.75, alignItems: "center", mt: 0.25 }}>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ fontFamily: "var(--font-roboto-mono), monospace" }}
+                >
                   {course.code}
                 </Typography>
                 <Rating value={score} precision={0.1} size="small" readOnly />
               </Box>
             </Box>
-          </Box>
 
-          {/* Score badge */}
-          <Box sx={{ display: "flex", justifyContent: "space-between", my: 1 }}>
-            <Box
-              sx={{
-                display: "grid",
-                gap: 0.5,
-                width: "100%",
-                gridTemplateColumns: "repeat(2, 1fr)",
-                minWidth: 56,
-              }}
-            >
-              {course.score.map((_, i) => (
-                <Box
-                  key={i}
-                  sx={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "first baseline",
-                    gap: 1,
-                    rowGap: 0,
-                  }}
-                >
-                  <Typography sx={{ fontWeight: 600 }}
-                    variant="caption"
-                    
-                    color="text.secondary"
-                  >
-                    {judgeItems[i]}
-                  </Typography>
-                  <Chip
-                    label={
-                      course.comment_num >= ENOUGH_DATA_THRESHOLD
-                        ? getJudgeInfo(i, course.score[i]).label
-                        : "数据不足"
-                    }
-                    variant="outlined"
-                    sx={{
-                      color: "white",
-                      borderColor:
-                        course.comment_num >= ENOUGH_DATA_THRESHOLD
-                          ? getJudgeInfo(i, course.score[i]).color
-                          : "#8c8c8c",
-                      backgroundColor:
-                        course.comment_num >= ENOUGH_DATA_THRESHOLD
-                          ? getJudgeInfo(i, course.score[i]).color
-                          : "#8c8c8c",
-                      fontSize: "0.65rem",
-                      height: "1rem",
-                      borderRadius: 0.8,
-                      "& .MuiChip-label": {
-                        px: 0.5,
-                      },
-                    }}
-                    size="small"
-                  />
-                </Box>
-              ))}
+            <Box sx={{ textAlign: "right", flexShrink: 0 }}>
+              <Typography
+                sx={{
+                  fontSize: "1.25rem",
+                  fontWeight: 500,
+                  color: hasEnoughData ? scoreColor : "text.disabled",
+                  lineHeight: 1.1,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                {hasEnoughData ? score.toFixed(1) : "—"}
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{
+                  display: "block",
+                  fontSize: "0.65rem",
+                  color: hasEnoughData ? scoreColor : "text.secondary",
+                }}
+              >
+                {scoreLabel}
+              </Typography>
             </Box>
           </Box>
 
-          <Box sx={{ display: "flex", gap: 0.5, mt: 2 }}>
+          {/* Dimension chips */}
+          <Box
+            sx={{
+              display: "grid",
+              gap: 0.75,
+              width: "100%",
+              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+              my: 1.5,
+            }}
+          >
+            {judgeItems.map((itemLabel, i) => {
+              const info = hasEnoughData
+                ? getJudgeInfo(i, course.score[i])
+                : { label: "数据不足", color: "#757575" };
+              return (
+                <Box
+                  key={itemLabel}
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 0.5,
+                  }}
+                >
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ fontWeight: 500, whiteSpace: "nowrap" }}
+                  >
+                    {itemLabel}
+                  </Typography>
+                  <Chip
+                    label={info.label}
+                    size="small"
+                    sx={{
+                      color: getContrastTextColor(info.color),
+                      backgroundColor: info.color,
+                      fontSize: "0.68rem",
+                      height: 20,
+                      "& .MuiChip-label": { px: 0.75 },
+                    }}
+                  />
+                </Box>
+              );
+            })}
+          </Box>
+
+          <Divider sx={{ mt: "auto", mb: 1.25 }} />
+
+          <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
             <Chip
               label={getInstituteAbbr(course.institute)}
               size="small"
               sx={{
-                bgcolor: getInstituteColor(course.institute),
-                color: "#fff",
+                bgcolor: instColor,
+                color: instTextColor,
                 fontSize: "0.7rem",
-                height: 20,
+                height: 22,
               }}
             />
             <Chip
               label={`${course.credit} 学分`}
               size="small"
               variant="outlined"
-              sx={{ fontSize: "0.7rem", height: 20 }}
+              sx={{ fontSize: "0.7rem", height: 22 }}
             />
             <Chip
               label={`${course.comment_num} 评价`}
               size="small"
               variant="outlined"
-              sx={{ fontSize: "0.7rem", height: 20 }}
+              sx={{ fontSize: "0.7rem", height: 22 }}
             />
           </Box>
         </CardContent>

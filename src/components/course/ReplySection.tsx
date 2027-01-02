@@ -23,7 +23,8 @@ import ThumbDownIcon from "@mui/icons-material/ThumbDown";
 import ThumbDownOutlinedIcon from "@mui/icons-material/ThumbDownOutlined";
 import ReplyIcon from "@mui/icons-material/Reply";
 import ForumOutlinedIcon from "@mui/icons-material/ForumOutlined";
-import UnfoldLessIcon from "@mui/icons-material/UnfoldLess";
+import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutlined";
+import Tooltip from "@mui/material/Tooltip";
 
 import type { Reply } from "@/types";
 import { useReplies } from "@/hooks";
@@ -225,13 +226,15 @@ export default function ReplyDialog({
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          pb: 1,
+          pb: 1.5,
         }}
       >
         全部回复 {!isLoading && `(${totalCount})`}
-        <IconButton size="small" onClick={onClose} edge="end">
-          <CloseIcon />
-        </IconButton>
+        <Tooltip title="关闭">
+          <IconButton size="small" onClick={onClose} edge="end" aria-label="关闭">
+            <CloseIcon />
+          </IconButton>
+        </Tooltip>
       </DialogTitle>
       <DialogContent dividers sx={{ p: { xs: 1.5, sm: 2 } }}>
         <Box sx={{ pt: 1, pb: 2, height: "100%", width: "100%" }}>
@@ -262,19 +265,22 @@ export default function ReplyDialog({
                 </ToggleButtonGroup>
               </Box>
 
-              {totalCount == 0 && (
+              {totalCount === 0 && (
                 <Box
                   sx={{
-                    height: "80%",
+                    height: "75%",
                     width: "100%",
                     display: "flex",
                     flexDirection: "column",
                     justifyContent: "center",
                     alignItems: "center",
+                    color: "text.secondary",
+                    py: 6,
                   }}
                 >
-                  <Typography variant="h5" color="textSecondary">
-                    暂无评论
+                  <ChatBubbleOutlineIcon sx={{ fontSize: 44, opacity: 0.4, mb: 1 }} />
+                  <Typography variant="body2" color="text.secondary">
+                    暂无回复，来发表第一条回复吧
                   </Typography>
                 </Box>
               )}
@@ -349,7 +355,7 @@ export default function ReplyDialog({
                           onClick={() => handleToggleLike(reply, 1)}
                           sx={{ minWidth: 0, textTransform: "none" }}
                         >
-                          {reply.like > 0 && reply.like}
+                          {reply.like > 0 ? reply.like : "赞"}
                         </Button>
                         <Button
                           size="small"
@@ -366,7 +372,7 @@ export default function ReplyDialog({
                           onClick={() => handleToggleLike(reply, 2)}
                           sx={{ minWidth: 0, textTransform: "none" }}
                         >
-                          {reply.dislike > 0 && reply.dislike}
+                          {reply.dislike > 0 ? reply.dislike : "踩"}
                         </Button>
                         <Button
                           size="small"
@@ -510,7 +516,7 @@ export default function ReplyDialog({
           <Alert
             severity="info"
             variant="outlined"
-            sx={{ mt: 1, cursor: "pointer" }}
+            sx={{ width: "100%", cursor: "pointer" }}
             onClick={() => showSnackbar("请先登录", "warning")}
           >
             登录后发布回复

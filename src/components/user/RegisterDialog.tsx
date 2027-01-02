@@ -178,11 +178,13 @@ export default function RegisterDialog({
       fullWidth
       fullScreen={fullScreen}
     >
-      <DialogTitle sx={{ display: "flex", flexDirection: "column" }}>
-        <Logo sx={{ width: 100 }}  />
-        注册
+      <DialogTitle sx={{ display: "flex", flexDirection: "column", gap: 0.75, pb: 1 }}>
+        <Logo size={36} sx={{ width: 100 }} />
+        <Typography variant="h6" component="span">
+          注册
+        </Typography>
       </DialogTitle>
-      <DialogContent>
+      <DialogContent sx={{ pt: "8px !important" }}>
         <Stepper
           activeStep={activeStep}
           sx={{ mb: 3 }}
@@ -205,9 +207,9 @@ export default function RegisterDialog({
         {activeStep === 0 && (
           <TextField
             fullWidth
+            size="small"
             label="邮箱"
             type="email"
-            variant="standard"
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -223,10 +225,10 @@ export default function RegisterDialog({
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <TextField
               fullWidth
+              size="small"
               label="密码"
               type="password"
               autoComplete="new-password"
-              variant="standard"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               error={!!passwordError}
@@ -235,10 +237,10 @@ export default function RegisterDialog({
             />
             <TextField
               fullWidth
+              size="small"
               label="确认密码"
               type="password"
               autoComplete="new-password"
-              variant="standard"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handlePasswordNext()}
@@ -251,8 +253,8 @@ export default function RegisterDialog({
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <TextField
               fullWidth
+              size="small"
               label="用户名"
-              variant="standard"
               required
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
@@ -260,11 +262,10 @@ export default function RegisterDialog({
               helperText={nicknameError || "3-16位中文、字母、数字、下划线"}
               autoFocus
             />
-            <FormControl fullWidth>
-              <InputLabel variant="standard">年级</InputLabel>
+            <FormControl fullWidth size="small">
+              <InputLabel>年级</InputLabel>
               <Select
                 value={grade}
-                variant="standard"
                 label="年级"
                 onChange={(e) => setGrade(Number(e.target.value))}
               >
@@ -275,11 +276,10 @@ export default function RegisterDialog({
                 ))}
               </Select>
             </FormControl>
-            <FormControl fullWidth>
-              <InputLabel variant="standard">入学年份</InputLabel>
+            <FormControl fullWidth size="small">
+              <InputLabel>入学年份</InputLabel>
               <Select
                 value={year}
-                variant="standard"
                 label="入学年份"
                 onChange={(e) => setYear(Number(e.target.value))}
               >
@@ -292,8 +292,8 @@ export default function RegisterDialog({
             </FormControl>
             <TextField
               fullWidth
+              size="small"
               label="邀请码（可选）"
-              variant="standard"
               value={invitationCode}
               onChange={(e) => setInvitationCode(e.target.value)}
               helperText="5位字母数字"
@@ -333,9 +333,9 @@ export default function RegisterDialog({
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 2, flexDirection: "column", gap: 1 }}>
+      <DialogActions sx={{ px: 3, pb: 2.5, flexDirection: "column", gap: 1.5 }}>
         <Box sx={{ width: "100%" }}>
-          <Divider sx={{ mb: 1 }}>或</Divider>
+          <Divider sx={{ mb: 1.5 }}>或</Divider>
           <Button fullWidth variant="outlined" onClick={startCasdoorLogin}>
             使用 GeekPie 账户注册
           </Button>
@@ -346,9 +346,11 @@ export default function RegisterDialog({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            flexWrap: "wrap",
+            gap: 1,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5}}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             <Typography variant="caption" color="text.secondary">
               已有账号？
             </Typography>
@@ -370,23 +372,24 @@ export default function RegisterDialog({
               </Button>
             )}
             {activeStep === 0 && (
-              <Button variant="contained" onClick={handleEmailNext}>
+              <Button variant="contained" disableElevation onClick={handleEmailNext}>
                 下一步
               </Button>
             )}
             {activeStep === 1 && (
-              <Button variant="contained" onClick={handlePasswordNext}>
+              <Button variant="contained" disableElevation onClick={handlePasswordNext}>
                 下一步
               </Button>
             )}
             {activeStep === 2 && (
-              <Button variant="contained" onClick={handleInfoNext}>
+              <Button variant="contained" disableElevation onClick={handleInfoNext}>
                 下一步
               </Button>
             )}
             {activeStep === 3 && (
               <Button
                 variant="contained"
+                disableElevation
                 onClick={handleRegister}
                 disabled={loading || !turnstileToken || !acceptTerms}
                 startIcon={loading ? <CircularProgress size={16} /> : undefined}

@@ -1,18 +1,17 @@
 "use client";
 
-import Card from "@mui/material/Card";
-import CardContent from "@mui/material/CardContent";
-import Typography from "@mui/material/Typography";
-import FormGroup from "@mui/material/FormGroup";
-import FormControlLabel from "@mui/material/FormControlLabel";
-import Checkbox from "@mui/material/Checkbox";
-import Badge from "@mui/material/Badge";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import Chip from "@mui/material/Chip";
+import CheckIcon from "@mui/icons-material/Check";
+import { useTheme } from "@mui/material/styles";
 
-import { instituteNames, getInstituteColor } from "@/constants";
+import {
+  instituteNames,
+  getInstituteDisplayColor,
+  getContrastTextColor,
+} from "@/constants";
 import type { Course } from "@/types";
-import { Avatar, Box, Button, Chip, Collapse, Stack } from "@mui/material";
-import { CheckCircle, CheckOutlined } from "@mui/icons-material";
-import { group } from "console";
 
 interface InstituteFilterProps {
   courses: Course[];
@@ -25,6 +24,8 @@ export default function InstituteFilter({
   selected,
   onSelectedChange,
 }: InstituteFilterProps) {
+  const theme = useTheme();
+
   // Count courses per institute
   const instituteCounts: Record<string, number> = {};
   courses.forEach((c) => {
@@ -42,81 +43,87 @@ export default function InstituteFilter({
     }
   };
 
+  const allSelected = selected.length === instituteNames.length;
+  const noneSelected = selected.length === 0;
+
   return (
     <>
-      <Box sx={{ display: "flex", gap: 1, mb: 1 }}>
+      <Box sx={{ display: "flex", gap: 0.5, mb: 1.25 }}>
         <Button
-          onClick={() => {
-            onSelectedChange(instituteNames);
-          }}
+          size="small"
+          disabled={allSelected}
+          onClick={() => onSelectedChange(instituteNames)}
         >
           全选
         </Button>
         <Button
-          onClick={() => {
-            onSelectedChange([]);
-          }}
+          size="small"
+          disabled={noneSelected}
+          onClick={() => onSelectedChange([])}
         >
           全不选
         </Button>
         <Button
-          onClick={() => {
+          size="small"
+          onClick={() =>
             onSelectedChange(
               instituteNames.filter((s) => !selected.includes(s)),
-            );
-          }}
+            )
+          }
         >
           反选
         </Button>
-        {/* <Chip
-          label={
-            <Typography variant="body2">全选</Typography>
-          }
-          onClick={() => { onSelectedChange(instituteNames) }}
-        />
-        <Chip
-          label={
-            <Typography variant="body2">全不选</Typography>
-          }
-          onClick={() => { onSelectedChange([]) }}
-        />
-        <Chip
-          label={
-            <Typography variant="body2">反选</Typography>
-          }
-          onClick={() => { onSelectedChange(instituteNames.filter((s) => !selected.includes(s))) }}
-        /> */}
       </Box>
-      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-        {instituteNames.map((inst) => (
-          <Chip
-            key={inst}
-            icon={
-              <Collapse in={selected.includes(inst)} orientation="horizontal">
-                <Avatar style={{
-                  backgroundColor: getInstituteColor(inst),
-                  borderRadius: "50%",
-                }}
-                  sx={{
-                    width: 24, 
-                    height: 24,
-                  }}
-                >
-                  <CheckOutlined
+
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+        {instituteNames.map((inst) => {
+          const isSelected = selected.includes(inst);
+          const count = instituteCounts[inst] ?? 0;
+          const color = getInstituteDisplayColor(inst, theme.palette.mode);
+
+          return (
+            <Chip
+              key={inst}
+              size="small"
+              icon={
+                isSelected ? (
+                  <CheckIcon
                     sx={{
-                      color: "white",
+                      fontSize: "14px !important",
+                      color: `${getContrastTextColor(color)} !important`,
+                      bgcolor: color,
+                      borderRadius: "50%",
+                      p: "2px",
+                      width: 18,
+                      height: 18,
                     }}
-                    fontSize="small"
                   />
-                </Avatar>
-              </Collapse>
-            }
-            label={<Typography variant="body2">{inst}</Typography>}
-            variant={selected.includes(inst) ? "filled" : "outlined"}
-            onClick={() => handleToggle(inst)}
-            sx={{ width: "min-content" }}
-          />
-        ))}
+                ) : (
+                  <Box
+                    component="span"
+                    sx={{
+                      width: 10,
+                      height: 10,
+                      borderRadius: "50%",
+                      bgcolor: color,
+                      ml: "6px !important",
+                      mr: "-2px",
+                      flexShrink: 0,
+                    }}
+                  />
+                )
+              }
+              label={`${inst} (${count})`}
+              variant={isSelected ? "filled" : "outlined"}
+              onClick={() => handleToggle(inst)}
+              sx={{
+                maxWidth: "100%",
+                height: 28,
+                fontSize: "0.78rem",
+              }}
+            />
+          );
+        })}
       </Box>
     </>
   );

@@ -61,7 +61,7 @@ function ScheduleTable({ schedules }: { schedules: SectionScheduleSlot[] }) {
   return (
     <Box sx={{ mt: 1.5, overflowX: "auto" }}>
       <Table size="small">
-        <TableHead>
+        <TableHead sx={{ bgcolor: "action.hover" }}>
           <TableRow>
             <TableCell>星期</TableCell>
             <TableCell>节次与时间</TableCell>

@@ -1,6 +1,7 @@
 export {
   instituteInfo,
   getInstituteColor,
+  getInstituteDisplayColor,
   getInstituteAbbr,
   instituteNames,
 } from "./institutes";
@@ -12,6 +13,7 @@ export {
   ENOUGH_DATA_THRESHOLD,
   getScoreInfo,
   getJudgeInfo,
+  getContrastTextColor,
 } from "./scores";
 export {
   gradeItems,

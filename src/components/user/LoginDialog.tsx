@@ -12,7 +12,11 @@ import Typography from "@mui/material/Typography";
 import Link from "@mui/material/Link";
 import CircularProgress from "@mui/material/CircularProgress";
 import Alert from "@mui/material/Alert";
+import IconButton from "@mui/material/IconButton";
+import InputAdornment from "@mui/material/InputAdornment";
 import EmailIcon from "@mui/icons-material/EmailOutlined";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 
 import { useAuthDispatch } from "@/contexts/AuthContext";
 import Divider from "@mui/material/Divider";
@@ -44,6 +48,7 @@ export default function LoginDialog({
   const [mode, setMode] = useState<DialogMode>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [turnstileKey, setTurnstileKey] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -59,6 +64,7 @@ export default function LoginDialog({
     setMode("login");
     setEmail("");
     setPassword("");
+    setShowPassword(false);
     setTurnstileToken("");
     setTurnstileKey((k) => k + 1);
     setError("");
@@ -179,13 +185,16 @@ export default function LoginDialog({
       open={open}
       onClose={handleClose}
       maxWidth="xs"
+      fullWidth
       fullScreen={fullScreen}
     >
-      <DialogTitle sx={{ display: "flex", flexDirection: "column" }}>
-        <Logo sx={{ width: 100 }}  />
-        {mode === "login" ? "登录" : "重置密码"}
+      <DialogTitle sx={{ display: "flex", flexDirection: "column", gap: 0.75, pb: 1 }}>
+        <Logo size={36} sx={{ width: 100 }} />
+        <Typography variant="h6" component="span">
+          {mode === "login" ? "登录" : "重置密码"}
+        </Typography>
       </DialogTitle>
-      <DialogContent>
+      <DialogContent sx={{ pt: "8px !important" }}>
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {error}
@@ -203,7 +212,7 @@ export default function LoginDialog({
             }}
           >
             <EmailIcon sx={{ fontSize: 64 }} color="info" />
-            <Typography sx={{ textAlign: "center" }} variant="body1" >
+            <Typography sx={{ textAlign: "center" }} variant="body1">
               重置密码的邮件已发送至您的邮箱，请点击其中的链接以重置您的密码
             </Typography>
           </Box>
@@ -212,14 +221,14 @@ export default function LoginDialog({
             component="form"
             onSubmit={handleSubmit}
             autoComplete="on"
-            sx={{ display: "flex", flexDirection: "column", gap: 2 }}
+            sx={{ display: "flex", flexDirection: "column", gap: 2, mt: 0.5 }}
           >
             <TextField
               fullWidth
+              size="small"
               label="邮箱"
               name="email"
               type="email"
-              variant="standard"
               autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -231,15 +240,35 @@ export default function LoginDialog({
             {mode === "login" && (
               <TextField
                 fullWidth
+                size="small"
                 label="密码"
                 name="password"
-                type="password"
-                variant="standard"
+                type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 error={!!passwordError}
                 helperText={passwordError}
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end">
+                        <IconButton
+                          size="small"
+                          edge="end"
+                          aria-label={showPassword ? "隐藏密码" : "显示密码"}
+                          onClick={() => setShowPassword((v) => !v)}
+                        >
+                          {showPassword ? (
+                            <VisibilityOffIcon fontSize="small" />
+                          ) : (
+                            <VisibilityIcon fontSize="small" />
+                          )}
+                        </IconButton>
+                      </InputAdornment>
+                    ),
+                  },
+                }}
               />
             )}
 
@@ -260,10 +289,10 @@ export default function LoginDialog({
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: 3, pb: 2, flexDirection: "column", gap: 1 }}>
+      <DialogActions sx={{ px: 3, pb: 2.5, flexDirection: "column", gap: 1.5 }}>
         {mode === "login" && (
           <Box sx={{ width: "100%" }}>
-            <Divider sx={{ mb: 1 }}>或</Divider>
+            <Divider sx={{ mb: 1.5 }}>或</Divider>
             <Button fullWidth variant="outlined" onClick={startCasdoorLogin}>
               使用 GeekPie 账户登录
             </Button>
@@ -275,9 +304,11 @@ export default function LoginDialog({
             display: "flex",
             justifyContent: "space-between",
             alignItems: "center",
+            flexWrap: "wrap",
+            gap: 1,
           }}
         >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5}}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
             {mode === "login" ? (
               <>
                 <Typography variant="caption" color="text.secondary">
@@ -323,6 +354,7 @@ export default function LoginDialog({
             {mode === "login" && (
               <Button
                 variant="contained"
+                disableElevation
                 onClick={handleLogin}
                 disabled={loading || !turnstileToken}
                 startIcon={
@@ -335,6 +367,7 @@ export default function LoginDialog({
             {mode === "forgot" && (
               <Button
                 variant="contained"
+                disableElevation
                 onClick={handleResetPassword}
                 disabled={loading || !turnstileToken}
                 startIcon={

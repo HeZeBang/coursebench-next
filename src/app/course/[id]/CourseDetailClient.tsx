@@ -34,8 +34,11 @@ import {
   SpeedDialIcon,
   ToggleButton,
   ToggleButtonGroup,
+  Tooltip,
 } from "@mui/material";
-import { ArrowUpward, Edit } from "@mui/icons-material";
+import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
+import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
+import EditIcon from "@mui/icons-material/Edit";
 import { nowYear, startYear } from "@/constants/forms";
 
 const sortOptions: { label: string; value: CommentSortKey }[] = [
@@ -154,20 +157,17 @@ export default function CourseDetailClient({
       />
 
       <SpeedDial
-        ariaLabel="More Actions"
+        ariaLabel="快捷操作"
         sx={{
           position: "fixed",
-          bottom: { xs: 16, md: 32 },
-          right: { xs: 16, md: 32 },
-          "& .MuiSpeedDialIcon-icon": {
-            mb: "4px !important",
-          },
+          bottom: { xs: 16, md: 24 },
+          right: { xs: 16, md: 24 },
         }}
         icon={<SpeedDialIcon />}
       >
         <SpeedDialAction
           key="comment"
-          icon={<Edit />}
+          icon={<EditIcon />}
           slotProps={{
             tooltip: {
               open: true,
@@ -177,8 +177,8 @@ export default function CourseDetailClient({
           onClick={commentDialog.handleOpen}
         />
         <SpeedDialAction
-          key="edit"
-          icon={<ArrowUpward />}
+          key="top"
+          icon={<ArrowUpwardIcon />}
           slotProps={{
             tooltip: {
               open: true,
@@ -190,23 +190,29 @@ export default function CourseDetailClient({
           }}
         />
       </SpeedDial>
+
       <Grid container spacing={3}>
-        <CourseDetailCard course={course} comments={displayedComments} />
-        <CourseEnrichmentSection
-          course={course}
-          onSelectGroup={(groupId) => setSelectedGroupIds([groupId])}
-        />
+        <Grid size={12}>
+          <CourseDetailCard course={course} comments={displayedComments} />
+        </Grid>
+
+        <Grid size={12}>
+          <CourseEnrichmentSection
+            course={course}
+            onSelectGroup={(groupId) => setSelectedGroupIds([groupId])}
+          />
+        </Grid>
 
         {/* Sidebar: filters */}
         <Grid size={{ xs: 12, md: 4 }}>
-          <Card sx={{ position: "sticky", top: "100px" }}>
+          <Card sx={{ position: { md: "sticky" }, top: { md: 84 } }}>
             <CardContent>
-              <Typography variant="h6" sx={{ mb: 2 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 500, mb: 2 }}>
                 排序和筛选
               </Typography>
 
-              <Box sx={{ display: "flex", gap: 1 }}>
-                <FormControl size="small" sx={{ minWidth: 120 }}>
+              <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                <FormControl size="small" sx={{ flex: 1, minWidth: 120 }}>
                   <InputLabel>排序方式</InputLabel>
                   <Select
                     value={commentSort}
@@ -228,68 +234,88 @@ export default function CourseDetailClient({
                   exclusive
                   onChange={(_, v) => v && setOrder(v)}
                   size="small"
+                  aria-label="排序方向"
                 >
-                  <ToggleButton value="desc">降序</ToggleButton>
-                  <ToggleButton value="asc">升序</ToggleButton>
+                  <Tooltip title="降序">
+                    <ToggleButton value="desc" aria-label="降序">
+                      <ArrowDownwardIcon fontSize="small" />
+                    </ToggleButton>
+                  </Tooltip>
+                  <Tooltip title="升序">
+                    <ToggleButton value="asc" aria-label="升序">
+                      <ArrowUpwardIcon fontSize="small" />
+                    </ToggleButton>
+                  </Tooltip>
                 </ToggleButtonGroup>
               </Box>
 
-              <Divider variant="fullWidth" sx={{ my: 2 }} />
+              <Divider sx={{ my: 2 }} />
 
+              <Typography
+                variant="subtitle2"
+                color="text.secondary"
+                sx={{ mb: 0.5 }}
+              >
+                修读年份 ({yearRange[0]} – {yearRange[1]})
+              </Typography>
               <Box
                 sx={{ display: "flex", gap: 2, alignItems: "center", mb: 2 }}
               >
-                <Typography variant="caption" color="textSecondary">
+                <Typography variant="caption" color="text.secondary">
                   {startYear}
                 </Typography>
                 <Slider
                   value={yearRange}
                   onChange={(_, v) => setYearRange(v)}
                   valueLabelDisplay="auto"
+                  size="small"
                   min={startYear}
                   max={nowYear}
                 />
-                <Typography variant="caption" color="textSecondary">
+                <Typography variant="caption" color="text.secondary">
                   {nowYear}
                 </Typography>
               </Box>
 
-              <TeacherGroupFilter
-                groups={course.groups}
-                selectedGroupIds={selectedGroupIds}
-                onSelectedChange={setSelectedGroupIds}
-              />
+              {course.groups.length > 0 && (
+                <>
+                  <Typography
+                    variant="subtitle2"
+                    color="text.secondary"
+                    sx={{ mb: 1 }}
+                  >
+                    授课教师 ({selectedGroupIds.length}/{course.groups.length})
+                  </Typography>
+                  <TeacherGroupFilter
+                    groups={course.groups}
+                    selectedGroupIds={selectedGroupIds}
+                    onSelectedChange={setSelectedGroupIds}
+                  />
+                </>
+              )}
             </CardContent>
           </Card>
         </Grid>
 
-        {/* Main: detail + comments */}
+        {/* Main: comments */}
         <Grid size={{ xs: 12, md: 8 }}>
-          <Box sx={{ mt: 3 }}>
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                mb: 2,
-              }}
-            >
-              <WriteCommentButton
-                courseId={course.id}
-                groups={course.groups}
-                comments={comments}
-                onSuccess={handleDataRefresh}
-              />
-            </Box>
+          <WriteCommentButton
+            courseId={course.id}
+            groups={course.groups}
+            comments={comments}
+            onSuccess={handleDataRefresh}
+          />
 
-            {displayedComments.length === 0 ? (
-              <EmptyState message="暂无评价，来写第一条吧！" />
-            ) : (
-              displayedComments.map((comment) => (
-                <CommentCard key={comment.id} comment={comment} />
-              ))
-            )}
-          </Box>
+          {displayedComments.length === 0 ? (
+            <EmptyState
+              title="暂无符合条件的评价"
+              message="可以调整左侧筛选条件，或点击上方按钮写下第一条评价"
+            />
+          ) : (
+            displayedComments.map((comment) => (
+              <CommentCard key={comment.id} comment={comment} />
+            ))
+          )}
         </Grid>
       </Grid>
     </Container>

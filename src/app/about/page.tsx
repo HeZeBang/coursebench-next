@@ -1,6 +1,8 @@
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
+import Card from "@mui/material/Card";
+import CardContent from "@mui/material/CardContent";
 import Divider from "@mui/material/Divider";
 import Avatar from "@mui/material/Avatar";
 import Grid from "@mui/material/Grid";
@@ -79,20 +81,20 @@ export default function AboutPage() {
       </Box>
 
       {/* Features */}
-      <Grid container spacing={3} sx={{ mb: 6 }}>
+      <Grid container spacing={2} sx={{ mb: 6 }}>
         {features.map((f) => (
           <Grid size={{ xs: 6, md: 3 }} key={f.title}>
-            <Box
-              sx={{ textAlign: "center", height: "100%" }}
-            >
-              {f.icon}
-              <Typography variant="subtitle1"  sx={{ fontWeight: 700, mt: 1 }}>
-                {f.title}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                {f.desc}
-              </Typography>
-            </Box>
+            <Card sx={{ height: "100%", textAlign: "center" }}>
+              <CardContent sx={{ py: 3 }}>
+                {f.icon}
+                <Typography variant="subtitle1" sx={{ fontWeight: 500, mt: 1.5 }}>
+                  {f.title}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {f.desc}
+                </Typography>
+              </CardContent>
+            </Card>
           </Grid>
         ))}
       </Grid>
@@ -284,15 +286,16 @@ export default function AboutPage() {
           用户协议
         </Typography>
         <Box sx={{ display: "flex", justifyContent: "center", gap: 2, mb: 2 }}>
-          <Link href="/terms-of-service" style={{ color: "#1976d2" }}>
-            用户协议
+          <Link href="/terms-of-service" style={{ textDecoration: "none" }}>
+            <MuiLink component="span" underline="hover">
+              用户协议
+            </MuiLink>
           </Link>
-          <Link href="/privacy-policy" style={{ color: "#1976d2" }}>
-            隐私政策
+          <Link href="/privacy-policy" style={{ textDecoration: "none" }}>
+            <MuiLink component="span" underline="hover">
+              隐私政策
+            </MuiLink>
           </Link>
-          {/* <Link href="/comment-policy" style={{ color: "#1976d2" }}>
-            评价规范
-          </Link> */}
         </Box>
       </Box>
     </Container>

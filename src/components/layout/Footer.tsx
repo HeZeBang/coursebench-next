@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import Container from "@mui/material/Container";
 import Typography from "@mui/material/Typography";
 import Divider from "@mui/material/Divider";
@@ -13,10 +14,10 @@ export default function Footer() {
   return (
     <Box component="footer" sx={{ mt: "auto", py: 3 }}>
       <Divider />
-      <Container maxWidth="lg" sx={{ pt: 2 }}>
+      <Container maxWidth="lg" sx={{ pt: 2.5 }}>
         <Typography variant="body2" color="text.secondary" align="center">
           © {new Date().getFullYear()}{" "}
-          <Link href="/" color="inherit" underline="hover">
+          <Link component={NextLink} href="/" color="inherit" underline="hover">
             CourseBench
           </Link>
           {" · "}v{version}
@@ -26,10 +27,31 @@ export default function Footer() {
           variant="caption"
           color="text.secondary"
           align="center"
-          
-          sx={{ display: "block", mt: 0.5 }}
+          sx={{ display: "block", mt: 0.75 }}
         >
           CourseBench NEXT by Project Course
+          {" · "}
+          <Link component={NextLink} href="/about" color="inherit" underline="hover">
+            关于我们
+          </Link>
+          {" · "}
+          <Link
+            component={NextLink}
+            href="/terms-of-service"
+            color="inherit"
+            underline="hover"
+          >
+            用户协议
+          </Link>
+          {" · "}
+          <Link
+            component={NextLink}
+            href="/privacy-policy"
+            color="inherit"
+            underline="hover"
+          >
+            隐私政策
+          </Link>
         </Typography>
       </Container>
     </Box>

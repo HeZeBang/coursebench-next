@@ -1,17 +1,13 @@
 "use client";
 
-import { Dispatch, SetStateAction, useState } from "react";
+import { Dispatch, SetStateAction } from "react";
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
-import Avatar from "@mui/material/Avatar";
-import CircularProgress from "@mui/material/CircularProgress";
 import Divider from "@mui/material/Divider";
-import ChatBubbleOutlinedIcon from "@mui/icons-material/ChatBubbleOutlined";
 
-import type { ApiResponse, Reply, ReplyListData } from "@/types";
-import { useReplies } from "@/hooks";
+import type { ApiResponse, ReplyListData } from "@/types";
 import { unixToReadable, getUserDisplayName } from "@/utils";
+import UserAvatar from "../user/UserAvatar";
 import ReplyDialog from "./ReplySection";
 
 interface ReplyPreviewProps {
@@ -37,7 +33,6 @@ export default function ReplyPreview({
   dialogOpen,
   setDialogOpen,
 }: ReplyPreviewProps) {
-  // Fetch only featured (filtered) replies for the preview
   const replyData = data?.data;
   const featured = replyData?.replies ?? [];
   const totalCount = replyData?.total_count ?? 0;
@@ -46,10 +41,17 @@ export default function ReplyPreview({
 
   return (
     <>
-      {/* Featured replies preview */}
       {!isLoading && previewReplies.length > 0 && (
         <Box
           onClick={() => setDialogOpen(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setDialogOpen(true);
+            }
+          }}
           sx={{
             mt: 1.5,
             p: 1.5,
@@ -63,25 +65,17 @@ export default function ReplyPreview({
           {previewReplies.map((reply, idx) => (
             <Box key={reply.id}>
               <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start" }}>
-                <Avatar
-                  src={reply.is_anonymous ? undefined : reply.user?.avatar || undefined}
-                  sx={{
-                    width: 22,
-                    height: 22,
-                    fontSize: 11,
-                    borderRadius: 0.5,
-                    mt: 0.25,
-                    flexShrink: 0,
-                  }}
-                >
-                  {getUserDisplayName(reply.user, reply.is_anonymous).charAt(0)}
-                </Avatar>
+                <UserAvatar
+                  userProfile={reply.is_anonymous ? null : reply.user}
+                  size={24}
+                  sx={{ mt: 0.25, flexShrink: 0 }}
+                />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: "bold" }}
+                  <Typography
                     variant="caption"
                     component="span"
-                    
                     color="text.primary"
+                    sx={{ fontWeight: 500 }}
                   >
                     {getUserDisplayName(reply.user, reply.is_anonymous)}
                   </Typography>
@@ -92,7 +86,11 @@ export default function ReplyPreview({
                       color="text.secondary"
                       sx={{ ml: 0.5 }}
                     >
-                      回复 {getUserDisplayName(reply.reply_to.user, reply.reply_to.user?.is_anonymous)}
+                      回复{" "}
+                      {getUserDisplayName(
+                        reply.reply_to.user,
+                        reply.reply_to.user?.is_anonymous,
+                      )}
                     </Typography>
                   )}
                   <Typography
@@ -127,7 +125,7 @@ export default function ReplyPreview({
             <Typography
               variant="caption"
               color="primary"
-              sx={{ mt: 1, display: "block" }}
+              sx={{ mt: 1, display: "block", fontWeight: 500 }}
             >
               查看全部 {totalCount} 条回复
             </Typography>
@@ -135,13 +133,6 @@ export default function ReplyPreview({
         </Box>
       )}
 
-      {/* {isLoading && totalCount === 0 && (
-        <Box sx={{ mt: 1 }}>
-          <CircularProgress size={14} />
-        </Box>
-      )} */}
-
-      {/* Full reply dialog */}
       <ReplyDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}

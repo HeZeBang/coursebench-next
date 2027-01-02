@@ -20,6 +20,21 @@ export function getInstituteColor(institute: string): string {
   return instituteInfo[institute]?.color ?? "#757575";
 }
 
+/**
+ * Theme-aware institute color so very dark brand colors (e.g. SCA #000000)
+ * remain legible on dark surfaces (#121212).
+ */
+export function getInstituteDisplayColor(
+  institute: string,
+  mode: "light" | "dark" = "light",
+): string {
+  const color = getInstituteColor(institute);
+  if (mode === "dark" && color.toLowerCase() === "#000000") {
+    return "#424242";
+  }
+  return color;
+}
+
 export function getInstituteAbbr(institute: string): string {
   return instituteInfo[institute]?.name ?? "Other";
 }
