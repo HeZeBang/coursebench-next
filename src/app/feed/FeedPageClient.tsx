@@ -45,13 +45,22 @@ import type {
   ApiResponse,
   Course,
   DimensionPresetKey,
+  FeedFreshnessTag,
   FeedOverviewData,
   FeedStreamData,
   FeedTab,
 } from "@/types";
 import EmptyState from "@/components/layout/EmptyState";
-import FeedCommentCard from "@/components/feed/FeedCommentCard";
+import { UserCommentCard } from "@/components/user";
+import type { UserCommentCardBadge } from "@/components/user/UserCommentCard";
 import FeedQuickSearch from "@/components/feed/FeedQuickSearch";
+
+const FRESHNESS_BADGE_MAP: Record<FeedFreshnessTag, UserCommentCardBadge> = {
+  recent_semester: { label: "近期实测", color: "success" },
+  author_updated: { label: "追评更新", color: "info" },
+  classic_gem: { label: "历年神评 · 近期在开", color: "warning" },
+  historical: { label: "历史参考", color: "default" },
+};
 
 interface FeedPageClientProps {
   initialOverview: FeedOverviewData;
@@ -769,7 +778,15 @@ export default function FeedPageClient({
           ) : (
             <>
               {streamItems.map((item) => (
-                <FeedCommentCard key={`${tab}-${recentOnly}-${item.id}`} item={item} />
+                <UserCommentCard
+                  key={`${tab}-${recentOnly}-${item.id}`}
+                  comment={item}
+                  badge={FRESHNESS_BADGE_MAP[item.freshness_tag]}
+                  showScores
+                  expandable
+                  enableInteractions
+                  replyCountHint={item.reply_count}
+                />
               ))}
 
               {isLoadingMore && (
