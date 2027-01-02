@@ -160,7 +160,7 @@ export default function CourseCard({ course }: CourseCardProps) {
 
           <Divider orientation="horizontal" sx={{ my: 1 }} />
 
-          {/* Chips: institute, credit, comment count */}
+          {/* Chips: institute, credit, comment count, trend/freshness */}
           <Box sx={{ display: "flex", gap: 0.5, flexWrap: "wrap" }}>
             <Chip
               label={instAbbr}
@@ -184,6 +184,37 @@ export default function CourseCard({ course }: CourseCardProps) {
               variant="outlined"
               sx={{ fontSize: "0.7rem", height: 22 }}
             />
+            {course.score_trend === "rising" && (
+              <Chip
+                label="近期回暖"
+                size="small"
+                color="success"
+                variant="outlined"
+                sx={{ fontSize: "0.68rem", height: 22 }}
+              />
+            )}
+            {course.score_trend === "falling" && (
+              <Chip
+                label="近期走低"
+                size="small"
+                color="warning"
+                variant="outlined"
+                sx={{ fontSize: "0.68rem", height: 22 }}
+              />
+            )}
+            {course.is_stale && course.comment_num > 0 && (
+              <Chip
+                label="评价较旧"
+                size="small"
+                variant="outlined"
+                sx={{
+                  fontSize: "0.68rem",
+                  height: 22,
+                  color: "text.secondary",
+                  borderStyle: "dashed",
+                }}
+              />
+            )}
           </Box>
         </CardContent>
       </CardActionArea>

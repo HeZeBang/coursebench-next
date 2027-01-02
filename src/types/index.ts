@@ -35,3 +35,18 @@ export type {
   LoginRequest,
   RegisterRequest,
 } from "./user";
+export type {
+  FeedTab,
+  FeedFreshnessTag,
+  FeedReplyPreview,
+  FeedCommentItem,
+  FeedPulse,
+  PolarizingExcerpt,
+  PolarizingCourseItem,
+  TrendingShiftCourseItem,
+  NeedsReviewCourseItem,
+  DimensionPresetKey,
+  DimensionCoursePick,
+  FeedOverviewData,
+  FeedStreamData,
+} from "./feed";

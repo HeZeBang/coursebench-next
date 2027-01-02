@@ -35,6 +35,7 @@ import ThemeToggle from "@/components/ThemeToggle";
 import MobileDrawer from "./MobileDrawer";
 import Logo from "../Logo";
 import {
+  Chip,
   Collapse,
   Divider,
   Fab,
@@ -49,13 +50,23 @@ import {
 } from "@mui/material";
 import React from "react";
 import { ArrowUpward, Feedback } from "@mui/icons-material";
+import { isFeedExperimentalEnabled } from "@/lib/experimental";
 
-const navLinks = [
+interface NavLinkItem {
+  label: string;
+  href: string;
+  experimental?: boolean;
+}
+
+const navLinks: NavLinkItem[] = [
   { label: "全部课程", href: "/" },
+  ...(isFeedExperimentalEnabled()
+    ? [{ label: "发现", href: "/feed", experimental: true }]
+    : []),
   { label: "最近评价", href: "/recent" },
   // { label: "赏金排名", href: "/ranking" },
   { label: "关于我们", href: "/about" },
-] as const;
+];
 
 function ElevationScroll(props: {
   children?: React.ReactElement<{ elevation?: number }>;
@@ -177,7 +188,26 @@ export default function Header() {
                 {navLinks.map((link) => (
                   <Tab
                     key={link.href}
-                    label={link.label}
+                    label={
+                      link.experimental ? (
+                        <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                          <span>{link.label}</span>
+                          <Chip
+                            label="实验"
+                            size="small"
+                            color="primary"
+                            variant="outlined"
+                            sx={{
+                              height: 18,
+                              fontSize: "0.65rem",
+                              "& .MuiChip-label": { px: 0.6 },
+                            }}
+                          />
+                        </Box>
+                      ) : (
+                        link.label
+                      )
+                    }
                     value={link.href}
                     component={Link}
                     href={link.href}
@@ -411,6 +441,15 @@ export default function Header() {
                 onClick={() => setDrawerOpen(false)}
               >
                 <ListItemText primary={link.label} />
+                {link.experimental && (
+                  <Chip
+                    label="实验"
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                    sx={{ height: 20, fontSize: "0.7rem" }}
+                  />
+                )}
               </ListItemButton>
             </ListItem>
           ))}

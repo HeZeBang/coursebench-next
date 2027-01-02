@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import Alert from "@mui/material/Alert";
+import Button from "@mui/material/Button";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
@@ -10,13 +12,17 @@ import Divider from "@mui/material/Divider";
 import Grid from "@mui/material/Grid";
 import LinearProgress from "@mui/material/LinearProgress";
 import Rating from "@mui/material/Rating";
+import ToggleButton from "@mui/material/ToggleButton";
+import ToggleButtonGroup from "@mui/material/ToggleButtonGroup";
+import Tooltip from "@mui/material/Tooltip";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import TrendingDownIcon from "@mui/icons-material/TrendingDown";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import NextLink from "next/link";
 
 import type { CourseDetail, GroupTeacher, Comment } from "@/types";
 import {
   getScoreInfo,
-  getInstituteColor,
-  getInstituteAbbr,
   judgeItems,
   getJudgeInfo,
   ENOUGH_DATA_THRESHOLD,
@@ -27,8 +33,9 @@ import {
   averageScore,
   calculateStarDistribution,
   starDistributionToPercentages,
+  computeAnnealedScores,
+  semesterToReadable,
 } from "@/utils";
-import { BarcodeReader } from "@mui/icons-material";
 
 /* ── helpers ─────────────────────────────────────────────── */
 
@@ -53,47 +60,58 @@ function collectTeachers(course: CourseDetail): GroupTeacher[] {
 interface CourseDetailCardProps {
   course: CourseDetail;
   comments?: Comment[];
+  onWriteReview?: () => void;
 }
 
 export default function CourseDetailCard({
   course,
   comments = [],
+  onWriteReview,
 }: CourseDetailCardProps) {
   const teachers = useMemo(() => collectTeachers(course), [course]);
+  const [scoreMode, setScoreMode] = useState<"annealed" | "raw">("annealed");
 
-  // Calculate dynamic scores based on filtered comments
+  // Calculate dynamic annealed & raw scores based on filtered comments
   const dynamicScores = useMemo(() => {
-    // Calculate average scores from filtered comments
-    const dimensionSums = [0, 0, 0, 0];
-    let validCommentCount = 0;
-
-    for (const comment of comments) {
-      if (comment.score && comment.score.length >= 4) {
-        validCommentCount++;
-        for (let i = 0; i < 4; i++) {
-          dimensionSums[i] += comment.score[i];
-        }
-      }
-    }
-
-    const dimensionScores =
-      validCommentCount > 0
-        ? dimensionSums.map((sum) => sum / validCommentCount)
-        : [0, 0, 0, 0];
-
-    const avg = averageScore(dimensionScores);
+    const annealed = computeAnnealedScores(comments, {
+      latestSemester: course.latest_semester,
+    });
+    const activeDims =
+      scoreMode === "annealed" ? annealed.score : annealed.raw_score;
+    const avg = averageScore(activeDims);
+    const rawAvg = averageScore(annealed.raw_score);
+    const recentAvg = averageScore(annealed.recent_score);
 
     return {
       avg,
-      score: parseScore(avg, validCommentCount),
-      hasEnoughData: validCommentCount >= ENOUGH_DATA_THRESHOLD,
-      dimensionScores,
-      commentCount: validCommentCount,
+      rawAvg,
+      recentAvg,
+      score: parseScore(avg, annealed.valid_comment_num),
+      hasEnoughData: annealed.valid_comment_num >= ENOUGH_DATA_THRESHOLD,
+      dimensionScores: activeDims,
+      commentCount: annealed.valid_comment_num,
+      recentCommentCount: annealed.recent_comment_num,
+      scoreTrend: annealed.score_trend,
+      scoreDelta: annealed.score_delta,
+      latestCommentSemester: annealed.latest_comment_semester,
+      isStale: annealed.is_stale,
     };
-  }, [comments, course.score, course.comment_num]);
+  }, [comments, course.latest_semester, scoreMode]);
 
-  const { avg, score, hasEnoughData, dimensionScores, commentCount } =
-    dynamicScores;
+  const {
+    avg,
+    rawAvg,
+    recentAvg,
+    score,
+    hasEnoughData,
+    dimensionScores,
+    commentCount,
+    recentCommentCount,
+    scoreTrend,
+    scoreDelta,
+    latestCommentSemester,
+    isStale,
+  } = dynamicScores;
   const { label: scoreLabel, color: scoreColor } = getScoreInfo(
     avg,
     commentCount,
@@ -192,9 +210,46 @@ export default function CourseDetailCard({
 
           {/* ─── Right column: ratings ─── */}
           <Grid size={{ xs: 12, md: 5 }}>
-            <Typography sx={{ fontWeight: 700 }} variant="subtitle1" >
-              Ratings &amp; Reviews
-            </Typography>
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 1,
+                flexWrap: "wrap",
+              }}
+            >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+                <Typography sx={{ fontWeight: 700 }} variant="subtitle1">
+                  Ratings &amp; Reviews
+                </Typography>
+                <Tooltip
+                  title="当前评分采用时间退火加权（半衰期 2 年，历史最低权重 0.15），让近期学期的给分与作业量变化更快体现；可随时切换查看历史等权均分。"
+                >
+                  <InfoOutlinedIcon
+                    sx={{ fontSize: 16, color: "text.secondary", cursor: "help" }}
+                  />
+                </Tooltip>
+              </Box>
+              {hasEnoughData && (
+                <ToggleButtonGroup
+                  size="small"
+                  exclusive
+                  value={scoreMode}
+                  onChange={(_, v) => v && setScoreMode(v)}
+                  sx={{
+                    "& .MuiToggleButton-root": {
+                      py: 0.25,
+                      px: 1,
+                      fontSize: "0.72rem",
+                    },
+                  }}
+                >
+                  <ToggleButton value="annealed">近期加权</ToggleButton>
+                  <ToggleButton value="raw">历史均分</ToggleButton>
+                </ToggleButtonGroup>
+              )}
+            </Box>
 
             <Box
               sx={{
@@ -274,6 +329,34 @@ export default function CourseDetailCard({
                 >
                   {commentCount} 人评分
                 </Typography>
+                {hasEnoughData && scoreTrend === "rising" && (
+                  <Tooltip
+                    title={`近 2 年 ${recentCommentCount} 条评价均分 ${recentAvg.toFixed(1)}，较历史均分 ${rawAvg.toFixed(1)} 上升 +${scoreDelta.toFixed(1)}`}
+                  >
+                    <Chip
+                      icon={<TrendingUpIcon sx={{ fontSize: 14 }} />}
+                      label="近期回暖"
+                      size="small"
+                      color="success"
+                      variant="outlined"
+                      sx={{ height: 22, fontSize: "0.7rem" }}
+                    />
+                  </Tooltip>
+                )}
+                {hasEnoughData && scoreTrend === "falling" && (
+                  <Tooltip
+                    title={`近 2 年 ${recentCommentCount} 条评价均分 ${recentAvg.toFixed(1)}，较历史均分 ${rawAvg.toFixed(1)} 变化 ${scoreDelta.toFixed(1)}`}
+                  >
+                    <Chip
+                      icon={<TrendingDownIcon sx={{ fontSize: 14 }} />}
+                      label="近期走低"
+                      size="small"
+                      color="warning"
+                      variant="outlined"
+                      sx={{ height: 22, fontSize: "0.7rem" }}
+                    />
+                  </Tooltip>
+                )}
               </Box>
 
               <Divider orientation="vertical" flexItem sx={{ my: 2 }} />
@@ -380,6 +463,34 @@ export default function CourseDetailCard({
                   );
                 })}
               </Grid>
+            )}
+
+            {isStale && (
+              <Alert
+                severity="info"
+                variant="outlined"
+                sx={{ mt: 2, py: 0.5, alignItems: "center" }}
+                action={
+                  onWriteReview ? (
+                    <Button
+                      size="small"
+                      color="inherit"
+                      onClick={onWriteReview}
+                      sx={{ whiteSpace: "nowrap" }}
+                    >
+                      去补充
+                    </Button>
+                  ) : undefined
+                }
+              >
+                <Typography variant="caption">
+                  这门课近期有开课，但
+                  {latestCommentSemester
+                    ? `最近评价停留在 ${semesterToReadable(latestCommentSemester)}`
+                    : "暂无近期评价"}
+                  ，给分与作业量可能已变化。
+                </Typography>
+              </Alert>
             )}
           </Grid>
         </Grid>

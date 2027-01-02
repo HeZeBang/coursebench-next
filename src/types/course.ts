@@ -121,7 +121,22 @@ export interface Course {
   code: string;
   institute: string;
   credit: number;
-  score: number[]; // [quality, workload, difficulty, distribution] — averaged
+  /** Time-annealed 4-dimension scores [quality, workload, difficulty, distribution] */
+  score: number[];
+  /** Unweighted historical 4-dimension scores */
+  raw_score?: number[];
+  /** Unweighted 4-dimension scores over the recent 2-year window */
+  recent_score?: number[];
+  /** Valid comment count within the recent 2-year window */
+  recent_comment_num?: number;
+  /** Score shift trend compared to historical average */
+  score_trend?: "rising" | "falling" | "stable" | null;
+  /** Signed delta (recentAvg - rawAvg) */
+  score_delta?: number;
+  /** Latest valid comment semester code (YYYYSS) */
+  latest_comment_semester?: number | null;
+  /** True when recently offered but lacking reviews within the last 1.5 years */
+  is_stale?: boolean;
   comment_num: number;
   /** ISO 8601 time the course was first imported into the database */
   created_at: string;

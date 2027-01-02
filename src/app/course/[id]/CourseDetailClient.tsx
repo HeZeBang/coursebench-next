@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import Container from "@mui/material/Container";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
@@ -111,6 +111,17 @@ export default function CourseDetailClient({
     onSuccess: handleDataRefresh,
   });
 
+  // Auto-open comment dialog once when arriving via `?write=1` (e.g. from /feed CTA)
+  const writeAutoOpenedRef = useRef(false);
+  useEffect(() => {
+    if (!isInitialized || writeAutoOpenedRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("write") === "1") {
+      writeAutoOpenedRef.current = true;
+      commentDialog.handleOpen();
+    }
+  }, [isInitialized, commentDialog]);
+
   // Filter + sort comments
   const displayedComments = useMemo(() => {
     let result = [...comments];
@@ -191,7 +202,11 @@ export default function CourseDetailClient({
         />
       </SpeedDial>
       <Grid container spacing={3}>
-        <CourseDetailCard course={course} comments={displayedComments} />
+        <CourseDetailCard
+          course={course}
+          comments={displayedComments}
+          onWriteReview={commentDialog.handleOpen}
+        />
         <CourseEnrichmentSection
           course={course}
           onSelectGroup={(groupId) => setSelectedGroupIds([groupId])}

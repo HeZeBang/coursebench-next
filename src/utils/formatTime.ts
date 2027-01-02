@@ -28,11 +28,24 @@ export function timeAgo(timestamp: number): string {
 }
 
 /**
- * Semester number (202401) to string (2024 年春学期)
+ * Semester number (e.g. 202601 -> "2026 年 秋学期", 202602 -> "2026 年 春学期")
+ * Calendar year + academic term code (1=秋, 2=春, 3=暑).
  */
 export function semesterToReadable(semester: number): string {
   const year = Math.floor(semester / 100);
   const term = semester % 100;
   const termName = termEnum[term] || "";
   return `${year} 年 ${termName}`;
+}
+
+/**
+ * Format academic-year label for a comment semester code (e.g. 202601 -> "2026-2027-1", 202602 -> "2025-2026-2").
+ */
+export function commentSemesterToAcademicCode(semester: number): string | null {
+  if (!semester || semester < 200000) return null;
+  const year = Math.floor(semester / 100);
+  const term = semester % 100;
+  if (term === 1) return `${year}-${year + 1}-1`;
+  if (term === 2 || term === 3) return `${year - 1}-${year}-${term}`;
+  return null;
 }

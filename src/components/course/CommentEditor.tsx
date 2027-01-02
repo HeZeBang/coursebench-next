@@ -35,8 +35,22 @@ import api from "@/lib/api";
 import type { CourseGroup, Comment } from "@/types";
 import MarkdownRenderer from "@/components/mdx/MarkdownRenderer";
 import { Grid } from "@mui/material";
+import Chip from "@mui/material/Chip";
 import UserAvatar from "../user/UserAvatar";
 import { useAuth } from "@/contexts/AuthContext";
+import {
+  commentSemesterToAcademicCode,
+  getDefaultCommentSemester,
+} from "@/utils";
+
+const NEW_REVIEW_TEMPLATE = `### 课程质量与教学
+- 
+
+### 作业与考核难度
+- 
+
+### 给分情况与选课建议
+- `;
 
 /**
  * Pure editor form — renders DialogTitle + DialogContent + DialogActions.
@@ -69,6 +83,8 @@ export default function CommentEditor({
   const [error, setError] = useState("");
   const [tab, setTab] = useState(0); // 0: edit, 1: preview
 
+  const defaultSem = getDefaultCommentSemester();
+
   // Form fields
   const [title, setTitle] = useState(existingComment?.title ?? "");
   const [content, setContent] = useState(existingComment?.content ?? "");
@@ -76,17 +92,17 @@ export default function CommentEditor({
     existingComment?.score ?? [3, 3, 3, 3],
   );
   const [groupId, setGroupId] = useState(
-    existingComment?.group?.id ?? undefined,
+    existingComment?.group?.id ?? (groups.length === 1 ? groups[0].id : undefined),
   );
   const [year, setYear] = useState(
     existingComment?.semester
       ? String(Math.floor(existingComment.semester / 100))
-      : "",
+      : defaultSem.year,
   );
   const [semester, setSemester] = useState(
     existingComment?.semester
       ? String(existingComment.semester % 100).padStart(2, "0")
-      : "",
+      : defaultSem.term,
   );
 
   const { userProfile } = useAuth();
@@ -97,27 +113,49 @@ export default function CommentEditor({
 
   // Reset form when switching between edit targets
   useEffect(() => {
+    const nextDefault = getDefaultCommentSemester();
     // eslint-disable-next-line react-hooks/set-state-in-effect -- resync the form when the edit target changes
     setTitle(existingComment?.title ?? "");
     setContent(existingComment?.content ?? "");
     setScores(existingComment?.score ?? [3, 3, 3, 3]);
-    setGroupId(existingComment?.group?.id ?? undefined);
+    setGroupId(
+      existingComment?.group?.id ?? (groups.length === 1 ? groups[0].id : undefined),
+    );
     setYear(
       existingComment?.semester
         ? String(Math.floor(existingComment.semester / 100))
-        : "",
+        : nextDefault.year,
     );
     setSemester(
       existingComment?.semester
         ? String(existingComment.semester % 100).padStart(2, "0")
-        : "",
+        : nextDefault.term,
     );
     setIsAnonymous(
       existingComment?.is_anonymous ?? false,
     );
     setError("");
     setTab(0);
-  }, [existingComment]);
+  }, [existingComment, groups]);
+
+  const selectedAcademicCode =
+    year && semester
+      ? commentSemesterToAcademicCode(Number(year) * 100 + Number(semester))
+      : null;
+
+  const handleInsertTemplate = useCallback(() => {
+    setTab(0);
+    setContent((prev) =>
+      prev.trim() ? `${prev.trim()}\n\n${NEW_REVIEW_TEMPLATE}` : NEW_REVIEW_TEMPLATE,
+    );
+  }, []);
+
+  const handleAppendFollowUp = useCallback(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const section = `\n\n---\n### 追评更新（${today}）\n- 出分/近况补充：`;
+    setTab(0);
+    setContent((prev) => (prev.trim() ? `${prev.trim()}${section}` : section.trimStart()));
+  }, []);
 
   const handleScoreChange = useCallback(
     (index: number, value: number) => {
@@ -323,11 +361,62 @@ export default function CommentEditor({
           />
         </Box>
 
-        {/* Content: Edit / Preview tabs */}
-        <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 1 }}>
-          <Tab label="编辑" />
-          <Tab label="预览" />
-        </Tabs>
+        {selectedAcademicCode && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", mt: -1, mb: 1.5 }}
+          >
+            对应教务学期：{selectedAcademicCode}（自然年 {year} 年
+            {termItems.find((t) => t.value === semester)?.label ?? ""}）
+          </Typography>
+        )}
+
+        {/* Content: Edit / Preview tabs + quick helper chips */}
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 1,
+            mb: 1,
+          }}
+        >
+          <Tabs value={tab} onChange={(_, v) => setTab(v)}>
+            <Tab label="编辑" />
+            <Tab label="预览" />
+          </Tabs>
+
+          {existingComment ? (
+            <Chip
+              label="追加出分 / 近况追评"
+              size="small"
+              color="info"
+              variant="outlined"
+              clickable
+              onClick={handleAppendFollowUp}
+            />
+          ) : (
+            <Chip
+              label="插入评价模板"
+              size="small"
+              variant="outlined"
+              clickable
+              onClick={handleInsertTemplate}
+            />
+          )}
+        </Box>
+
+        {existingComment && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", mb: 1 }}
+          >
+            出分或课程情况有变化？补充追评并更新下方四维评分，发布 7 天后的实质更新会在「发现」流重新曝光。
+          </Typography>
+        )}
 
         {tab === 0 && (
           <TextField

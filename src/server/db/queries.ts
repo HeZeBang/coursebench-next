@@ -20,6 +20,11 @@ import {
 } from "./schema";
 import * as errors from "../errors";
 import { resolveAvatarUrl } from "../storage/blob";
+import {
+  computeAnnealedScores,
+  type AnnealableCommentInput,
+  type ScoreTrend,
+} from "@/utils/annealedScore";
 
 const SCORE_LENGTH = 4;
 
@@ -161,31 +166,74 @@ export interface CourseListItem {
   institute: string;
   code: string;
   score: number[];
+  raw_score: number[];
+  recent_score: number[];
+  recent_comment_num: number;
+  score_trend: ScoreTrend;
+  score_delta: number;
+  latest_comment_semester: number | null;
+  is_stale: boolean;
   credit: number;
   comment_num: number;
   created_at: string;
 }
 
 export async function getAllCourses(): Promise<CourseListItem[]> {
-  const rows = await db
-    .select()
-    .from(courses)
-    .where(isNull(courses.deletedAt));
+  const [rows, commentRows] = await Promise.all([
+    db.select().from(courses).where(isNull(courses.deletedAt)),
+    db
+      .select({
+        courseId: comments.courseId,
+        scores: comments.scores,
+        semester: comments.semester,
+        createTime: comments.createTime,
+        isFold: comments.isFold,
+        isCovered: comments.isCovered,
+      })
+      .from(comments)
+      .where(isNull(comments.deletedAt)),
+  ]);
 
-  return rows.map((c) => ({
-    id: c.id,
-    name: c.name || "",
-    name_en: c.nameEn ?? null,
-    category: c.category ?? null,
-    class_hour: c.classHour ?? null,
-    latest_semester: c.latestSemester ?? null,
-    institute: c.institute || "",
-    code: c.code || "",
-    score: computeAverageScores(c.scores, c.commentCount ?? 0),
-    credit: c.credit ?? 0,
-    comment_num: c.commentCount ?? 0,
-    created_at: c.createdAt.toISOString(),
-  }));
+  const commentsByCourse = new Map<number, AnnealableCommentInput[]>();
+  for (const row of commentRows) {
+    if (row.courseId == null) continue;
+    const list = commentsByCourse.get(row.courseId) ?? [];
+    list.push(row);
+    commentsByCourse.set(row.courseId, list);
+  }
+
+  const nowMs = Date.now();
+
+  return rows.map((c) => {
+    const courseComments = commentsByCourse.get(c.id) ?? [];
+    const annealed = computeAnnealedScores(courseComments, {
+      nowMs,
+      latestSemester: c.latestSemester,
+    });
+    const fallbackRaw = computeAverageScores(c.scores, c.commentCount ?? 0);
+    const hasAnnealed = annealed.valid_comment_num > 0;
+    return {
+      id: c.id,
+      name: c.name || "",
+      name_en: c.nameEn ?? null,
+      category: c.category ?? null,
+      class_hour: c.classHour ?? null,
+      latest_semester: c.latestSemester ?? null,
+      institute: c.institute || "",
+      code: c.code || "",
+      score: hasAnnealed ? annealed.score : fallbackRaw,
+      raw_score: hasAnnealed ? annealed.raw_score : fallbackRaw,
+      recent_score: annealed.recent_score,
+      recent_comment_num: annealed.recent_comment_num,
+      score_trend: annealed.score_trend,
+      score_delta: annealed.score_delta,
+      latest_comment_semester: annealed.latest_comment_semester,
+      is_stale: annealed.is_stale,
+      credit: c.credit ?? 0,
+      comment_num: hasAnnealed ? annealed.valid_comment_num : (c.commentCount ?? 0),
+      created_at: c.createdAt.toISOString(),
+    };
+  });
 }
 
 export async function getCourseDetail(courseId: number) {
@@ -195,7 +243,7 @@ export async function getCourseDetail(courseId: number) {
     .where(and(eq(courses.id, courseId), isNull(courses.deletedAt)));
   if (!course) throw errors.CourseNotExists();
 
-  const [groups, [profileRow], sectionRows] = await Promise.all([
+  const [groups, [profileRow], sectionRows, courseCommentRows] = await Promise.all([
     db
       .select()
       .from(courseGroups)
@@ -210,7 +258,31 @@ export async function getCourseDetail(courseId: number) {
       .from(courseSections)
       .where(and(eq(courseSections.courseId, courseId), isNull(courseSections.deletedAt)))
       .orderBy(desc(courseSections.semester), asc(courseSections.serialNumber)),
+    db
+      .select({
+        courseGroupId: comments.courseGroupId,
+        scores: comments.scores,
+        semester: comments.semester,
+        createTime: comments.createTime,
+        isFold: comments.isFold,
+        isCovered: comments.isCovered,
+      })
+      .from(comments)
+      .where(and(eq(comments.courseId, courseId), isNull(comments.deletedAt))),
   ]);
+
+  const nowMs = Date.now();
+  const annealedCourse = computeAnnealedScores(courseCommentRows, {
+    nowMs,
+    latestSemester: course.latestSemester,
+  });
+  const commentsByGroup = new Map<number, AnnealableCommentInput[]>();
+  for (const row of courseCommentRows) {
+    if (row.courseGroupId == null) continue;
+    const list = commentsByGroup.get(row.courseGroupId) ?? [];
+    list.push(row);
+    commentsByGroup.set(row.courseGroupId, list);
+  }
 
   const groupIds = groups.map((g) => g.id);
 
@@ -236,11 +308,17 @@ export async function getCourseDetail(courseId: number) {
 
   const groupsData = groups.map((g) => {
     const gTeacherIds = groupTeacherRows.filter((r) => r.courseGroupId === g.id).map((r) => r.teacherId);
+    const groupComments = commentsByGroup.get(g.id) ?? [];
+    const annealedGroup = computeAnnealedScores(groupComments, {
+      nowMs,
+      latestSemester: course.latestSemester,
+    });
+    const fallbackGroupScore = computeAverageScores(g.scores, g.commentCount ?? 0);
     return {
       id: g.id,
       code: g.code || "",
-      score: computeAverageScores(g.scores, g.commentCount ?? 0),
-      comment_num: g.commentCount ?? 0,
+      score: annealedGroup.valid_comment_num > 0 ? annealedGroup.score : fallbackGroupScore,
+      comment_num: annealedGroup.valid_comment_num > 0 ? annealedGroup.valid_comment_num : (g.commentCount ?? 0),
       teachers: gTeacherIds
         .map((tid) => teacherMap.get(tid))
         .filter(Boolean)
@@ -300,6 +378,9 @@ export async function getCourseDetail(courseId: number) {
     synced_at: s.syncedAt ? s.syncedAt.toISOString() : null,
   }));
 
+  const fallbackCourseRaw = computeAverageScores(course.scores, course.commentCount ?? 0);
+  const hasAnnealedCourse = annealedCourse.valid_comment_num > 0;
+
   return {
     name: course.name || "",
     name_en: course.nameEn ?? null,
@@ -310,8 +391,15 @@ export async function getCourseDetail(courseId: number) {
     id: course.id,
     institute: course.institute || "",
     credit: course.credit ?? 0,
-    score: computeAverageScores(course.scores, course.commentCount ?? 0),
-    comment_num: course.commentCount ?? 0,
+    score: hasAnnealedCourse ? annealedCourse.score : fallbackCourseRaw,
+    raw_score: hasAnnealedCourse ? annealedCourse.raw_score : fallbackCourseRaw,
+    recent_score: annealedCourse.recent_score,
+    recent_comment_num: annealedCourse.recent_comment_num,
+    score_trend: annealedCourse.score_trend,
+    score_delta: annealedCourse.score_delta,
+    latest_comment_semester: annealedCourse.latest_comment_semester,
+    is_stale: annealedCourse.is_stale,
+    comment_num: hasAnnealedCourse ? annealedCourse.valid_comment_num : (course.commentCount ?? 0),
     created_at: course.createdAt.toISOString(),
     groups: groupsData,
     profile,
@@ -346,24 +434,64 @@ export async function getTeacherDetail(teacherId: number) {
 
   let teacherCourses: CourseListItem[] = [];
   if (courseIds.length > 0) {
-    const courseRows = await db
-      .select()
-      .from(courses)
-      .where(and(inArray(courses.id, courseIds), isNull(courses.deletedAt)));
-    teacherCourses = courseRows.map((c) => ({
-      id: c.id,
-      name: c.name || "",
-      name_en: c.nameEn ?? null,
-      category: c.category ?? null,
-      class_hour: c.classHour ?? null,
-      latest_semester: c.latestSemester ?? null,
-      institute: c.institute || "",
-      code: c.code || "",
-      score: computeAverageScores(c.scores, c.commentCount ?? 0),
-      credit: c.credit ?? 0,
-      comment_num: c.commentCount ?? 0,
-      created_at: c.createdAt.toISOString(),
-    }));
+    const [courseRows, teacherCourseComments] = await Promise.all([
+      db
+        .select()
+        .from(courses)
+        .where(and(inArray(courses.id, courseIds), isNull(courses.deletedAt))),
+      db
+        .select({
+          courseId: comments.courseId,
+          scores: comments.scores,
+          semester: comments.semester,
+          createTime: comments.createTime,
+          isFold: comments.isFold,
+          isCovered: comments.isCovered,
+        })
+        .from(comments)
+        .where(and(inArray(comments.courseId, courseIds), isNull(comments.deletedAt))),
+    ]);
+
+    const commentsByCourse = new Map<number, AnnealableCommentInput[]>();
+    for (const row of teacherCourseComments) {
+      if (row.courseId == null) continue;
+      const list = commentsByCourse.get(row.courseId) ?? [];
+      list.push(row);
+      commentsByCourse.set(row.courseId, list);
+    }
+
+    const nowMs = Date.now();
+
+    teacherCourses = courseRows.map((c) => {
+      const courseComments = commentsByCourse.get(c.id) ?? [];
+      const annealed = computeAnnealedScores(courseComments, {
+        nowMs,
+        latestSemester: c.latestSemester,
+      });
+      const fallbackRaw = computeAverageScores(c.scores, c.commentCount ?? 0);
+      const hasAnnealed = annealed.valid_comment_num > 0;
+      return {
+        id: c.id,
+        name: c.name || "",
+        name_en: c.nameEn ?? null,
+        category: c.category ?? null,
+        class_hour: c.classHour ?? null,
+        latest_semester: c.latestSemester ?? null,
+        institute: c.institute || "",
+        code: c.code || "",
+        score: hasAnnealed ? annealed.score : fallbackRaw,
+        raw_score: hasAnnealed ? annealed.raw_score : fallbackRaw,
+        recent_score: annealed.recent_score,
+        recent_comment_num: annealed.recent_comment_num,
+        score_trend: annealed.score_trend,
+        score_delta: annealed.score_delta,
+        latest_comment_semester: annealed.latest_comment_semester,
+        is_stale: annealed.is_stale,
+        credit: c.credit ?? 0,
+        comment_num: hasAnnealed ? annealed.valid_comment_num : (c.commentCount ?? 0),
+        created_at: c.createdAt.toISOString(),
+      };
+    });
   }
 
   return {

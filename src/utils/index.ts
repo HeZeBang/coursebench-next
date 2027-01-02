@@ -5,7 +5,18 @@ export {
   starDistributionToPercentages,
 } from "./parseScore";
 export { getUserDisplayName } from "./getUserDisplayName";
-export { unixToReadable, timeAgo } from "./formatTime";
+export { unixToReadable, timeAgo, semesterToReadable, commentSemesterToAcademicCode } from "./formatTime";
+export {
+  computeAnnealedScores,
+  commentSemesterToDecimalYear,
+  academicSemesterToDecimalYear,
+  academicSemesterToCommentCode,
+  getEffectiveCommentYear,
+  getDefaultCommentSemester,
+  isRecentlyOffered,
+  type AnnealedScoreResult,
+  type ScoreTrend,
+} from "./annealedScore";
 export { sortCmp, sumOf, averageOf, toDistribute } from "./arrayUtils";
 export { useDebounce } from "./useDebounce";
 export {
